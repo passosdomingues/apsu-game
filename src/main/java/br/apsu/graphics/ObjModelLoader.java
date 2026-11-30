@@ -30,6 +30,7 @@ final class ObjModelLoader {
     record Model(Group node, double width, double height) {}
     private record Face(int a, int b, int c, int na, int nb, int nc, int ta, int tb, int tc) {}
     private record MaterialAppearance(Color diffuse, String texture, Color specular, double shininess) {}
+    private record MeshGroup(String object, String material) {}
     private static final Map<String, Image> TEXTURES = new ConcurrentHashMap<>();
     private static final class MaterialFaces {
         final List<Face> faces = new ArrayList<>();
@@ -62,10 +63,12 @@ final class ObjModelLoader {
         List<double[]> vertices = new ArrayList<>();
         List<double[]> normals = new ArrayList<>();
         List<double[]> texCoords = new ArrayList<>();
-        Map<String, MaterialFaces> facesByMaterial = new HashMap<>();
+        Map<MeshGroup, MaterialFaces> facesByMaterial = new HashMap<>();
         Map<String, MaterialAppearance> materials = loadMaterials(base + ".mtl");
+        String activeObject = "default";
         String activeMaterial = "default";
-        MaterialFaces active = facesByMaterial.computeIfAbsent(activeMaterial, ignored -> new MaterialFaces());
+        MaterialFaces active = facesByMaterial.computeIfAbsent(
+            new MeshGroup(activeObject, activeMaterial), ignored -> new MaterialFaces());
         try (InputStream stream = resource(base + ".obj");
              BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
             String line;
@@ -82,9 +85,14 @@ final class ObjModelLoader {
                     StringTokenizer p = new StringTokenizer(line);
                     p.nextToken();
                     texCoords.add(new double[]{Double.parseDouble(p.nextToken()), Double.parseDouble(p.nextToken())});
+                } else if (line.startsWith("o ")) {
+                    activeObject = line.substring(2).trim();
+                    MeshGroup group = new MeshGroup(activeObject, activeMaterial);
+                    active = facesByMaterial.computeIfAbsent(group, ignored -> new MaterialFaces());
                 } else if (line.startsWith("usemtl ")) {
                     activeMaterial = line.substring(7).trim();
-                    active = facesByMaterial.computeIfAbsent(activeMaterial, ignored -> new MaterialFaces());
+                    MeshGroup group = new MeshGroup(activeObject, activeMaterial);
+                    active = facesByMaterial.computeIfAbsent(group, ignored -> new MaterialFaces());
                 } else if (line.startsWith("f ")) {
                     StringTokenizer p = new StringTokenizer(line);
                     p.nextToken();
@@ -117,7 +125,7 @@ final class ObjModelLoader {
         double modelW = Math.max(0.001, maxX - minX), modelH = Math.max(0.001, maxZ - minZ);
         double scale = Math.min(targetWidth / modelW, targetHeight / modelH);
         Group result = new Group();
-        for (Map.Entry<String, MaterialFaces> entry : facesByMaterial.entrySet()) {
+        for (Map.Entry<MeshGroup, MaterialFaces> entry : facesByMaterial.entrySet()) {
             if (entry.getValue().faces.isEmpty()) continue;
             TriangleMesh mesh = new TriangleMesh(VertexFormat.POINT_NORMAL_TEXCOORD);
             Map<Integer, Integer> pointIndices = new HashMap<>();
@@ -165,7 +173,8 @@ final class ObjModelLoader {
             }
             mesh.getFaces().addAll(triangles);
             MeshView view = new MeshView(mesh);
-            MaterialAppearance appearance = materials.getOrDefault(entry.getKey(),
+            view.setId(entry.getKey().object());
+            MaterialAppearance appearance = materials.getOrDefault(entry.getKey().material(),
                 new MaterialAppearance(Color.LIGHTGRAY, null, Color.color(0.15, 0.15, 0.15), 24));
             PhongMaterial material = new PhongMaterial(appearance.diffuse());
             material.setSpecularColor(appearance.specular());
@@ -186,11 +195,18 @@ final class ObjModelLoader {
 
     /** Creates a tinted instance while sharing the source texture maps and meshes. */
     static Model instance(Model template, double targetWidth, double targetHeight, Color tint) {
+        return instance(template, targetWidth, targetHeight, tint, false);
+    }
+
+    /** Creates independent triangle meshes for actors whose vertices animate at runtime. */
+    static Model instance(Model template, double targetWidth, double targetHeight, Color tint,
+                          boolean copyMeshes) {
         double scale = Math.min(targetWidth / template.width(), targetHeight / template.height());
         Group node = new Group();
         for (javafx.scene.Node child : template.node().getChildren()) {
             MeshView source = (MeshView) child;
-            MeshView view = new MeshView(source.getMesh());
+            MeshView view = new MeshView(copyMeshes ? copyMesh((TriangleMesh) source.getMesh()) : source.getMesh());
+            view.setId(source.getId());
             PhongMaterial sourceMaterial = (PhongMaterial) source.getMaterial();
             PhongMaterial material = new PhongMaterial(multiply(sourceMaterial.getDiffuseColor(), tint));
             material.setDiffuseMap(sourceMaterial.getDiffuseMap());
@@ -204,6 +220,16 @@ final class ObjModelLoader {
         node.setScaleY(scale);
         node.setScaleZ(scale);
         return new Model(node, template.width() * scale, template.height() * scale);
+    }
+
+    private static TriangleMesh copyMesh(TriangleMesh source) {
+        TriangleMesh copy = new TriangleMesh(source.getVertexFormat());
+        copy.getPoints().setAll(source.getPoints().toArray(null));
+        copy.getNormals().setAll(source.getNormals().toArray(null));
+        copy.getTexCoords().setAll(source.getTexCoords().toArray(null));
+        copy.getFaces().setAll(source.getFaces().toArray(null));
+        copy.getFaceSmoothingGroups().setAll(source.getFaceSmoothingGroups().toArray(null));
+        return copy;
     }
 
     private static int vertexIndex(String facePoint, int vertexCount) {

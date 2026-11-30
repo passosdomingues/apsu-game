@@ -15,6 +15,7 @@ import javafx.scene.SubScene;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.PhongMaterial;
 import javafx.scene.shape.MeshView;
+import javafx.scene.shape.TriangleMesh;
 import javafx.scene.transform.Rotate;
 
 import java.io.IOException;
@@ -28,6 +29,7 @@ import java.util.Map;
 /** Malhas 3D em tempo real sincronizadas ao Canvas e à câmera lateral. */
 public final class Runtime3DLayer {
     private static final double VIEW_W = 1366, VIEW_H = 768;
+    private static final String HERO_MODEL = "characters/01_adapa_heroi";
     private static final boolean PERF_LOG = Boolean.getBoolean("apsu.perf");
     private static final String[] ENEMY_IDS = createIds("enemy-", 32);
     private static final String[] GUARDIAN_IDS = createIds("guardian-", 16);
@@ -75,6 +77,7 @@ public final class Runtime3DLayer {
         final Rotate yaw = new Rotate(180, Rotate.Y_AXIS);
         final Rotate pitch = new Rotate(0, Rotate.X_AXIS);
         final Rotate bodyMotion = new Rotate(0, Rotate.Z_AXIS);
+        HeroRigMotion heroRigMotion;
         boolean usedThisFrame;
         Actor(String modelName, Group node, double targetWidth, double targetHeight, Color tint) {
             this.modelName = modelName;
@@ -83,6 +86,113 @@ public final class Runtime3DLayer {
             this.targetHeight = targetHeight;
             this.tint = tint;
             node.getTransforms().setAll(yaw, pitch, bodyMotion);
+        }
+    }
+
+    /** Caudal fin and trident motion for the authored, two-part Adapa OBJ. */
+    private static final class HeroRigMotion {
+        private final TriangleMesh tailMesh;
+        private final float[] tailRestPoints;
+        private final float[] tailWorkingPoints;
+        private final float[] tailWeights;
+        private final double meshScale;
+        private final MeshView trident;
+        private final Rotate tridentArc;
+
+        HeroRigMotion(Group actor, double targetHeight) {
+            meshScale = Math.max(0.001, Math.abs(actor.getScaleX()));
+            TriangleMesh body = null;
+            double widestVerticalSpan = 0;
+            MeshView weapon = null;
+            for (Node child : actor.getChildren()) {
+                if (!(child instanceof MeshView view) || !(view.getMesh() instanceof TriangleMesh mesh)) continue;
+                if ("lanca".equals(view.getId())) weapon = view;
+                float[] points = mesh.getPoints().toArray(null);
+                if (points.length < 9) continue;
+                float minY = Float.POSITIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
+                for (int i = 1; i < points.length; i += 3) {
+                    minY = Math.min(minY, points[i]);
+                    maxY = Math.max(maxY, points[i]);
+                }
+                double verticalSpan = maxY - minY;
+                if (verticalSpan > widestVerticalSpan) {
+                    widestVerticalSpan = verticalSpan;
+                    body = mesh;
+                }
+            }
+
+            if (body != null && widestVerticalSpan * meshScale > targetHeight * 0.25) {
+                tailMesh = body;
+                tailRestPoints = body.getPoints().toArray(null);
+                tailWorkingPoints = new float[tailRestPoints.length];
+                tailWeights = new float[tailRestPoints.length / 3];
+                float minY = Float.POSITIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
+                for (int i = 1; i < tailRestPoints.length; i += 3) {
+                    minY = Math.min(minY, tailRestPoints[i]);
+                    maxY = Math.max(maxY, tailRestPoints[i]);
+                }
+                float tailRoot = minY + (maxY - minY) * 0.56f;
+                float tailRange = Math.max(0.001f, maxY - tailRoot);
+                for (int point = 0; point < tailWeights.length; point++) {
+                    float y = tailRestPoints[point * 3 + 1];
+                    float t = Math.max(0, Math.min(1, (y - tailRoot) / tailRange));
+                    tailWeights[point] = t * t * (3 - 2 * t);
+                }
+            } else {
+                tailMesh = null;
+                tailRestPoints = new float[0];
+                tailWorkingPoints = new float[0];
+                tailWeights = new float[0];
+            }
+
+            trident = weapon;
+            if (weapon != null && weapon.getMesh() instanceof TriangleMesh weaponMesh) {
+                float[] points = weaponMesh.getPoints().toArray(null);
+                float minX = Float.POSITIVE_INFINITY, maxX = Float.NEGATIVE_INFINITY;
+                float minY = Float.POSITIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
+                float minZ = Float.POSITIVE_INFINITY, maxZ = Float.NEGATIVE_INFINITY;
+                for (int i = 0; i < points.length; i += 3) {
+                    minX = Math.min(minX, points[i]); maxX = Math.max(maxX, points[i]);
+                    minY = Math.min(minY, points[i + 1]); maxY = Math.max(maxY, points[i + 1]);
+                    minZ = Math.min(minZ, points[i + 2]); maxZ = Math.max(maxZ, points[i + 2]);
+                }
+                tridentArc = new Rotate(0, (minX + maxX) * 0.5, (minY + maxY) * 0.5,
+                    (minZ + maxZ) * 0.5, Rotate.Z_AXIS);
+                weapon.getTransforms().add(tridentArc);
+            } else {
+                tridentArc = null;
+            }
+        }
+
+        void update(double time, double speedRatio, double thrust, double facing,
+                    boolean dying, double deathProgress) {
+            if (tailMesh != null) {
+                // A caudal needs to read at gameplay scale: the authored OBJ is
+                // a rigid mesh, so its rear half bends farther than the torso.
+                float amplitude = (float) ((34.0 + 18.0 * Math.max(0, speedRatio)) / meshScale
+                    * (dying ? Math.max(0, 1.0 - deathProgress) : 1.0)
+                    * (1.0 + Math.max(0, thrust) * 0.18));
+                System.arraycopy(tailRestPoints, 0, tailWorkingPoints, 0, tailRestPoints.length);
+                double swimRate = 7.5 + Math.max(0, speedRatio) * 3.0;
+                for (int point = 0; point < tailWeights.length; point++) {
+                    float weight = tailWeights[point];
+                    int offset = point * 3;
+                    double phase = time * swimRate - weight * 1.7;
+                    double bend = weight * weight;
+                    tailWorkingPoints[offset] = tailRestPoints[offset]
+                        + (float) (Math.sin(phase) * amplitude * bend);
+                    tailWorkingPoints[offset + 1] = tailRestPoints[offset + 1]
+                        + (float) (Math.sin(phase - 0.7) * amplitude * 0.16 * bend);
+                    tailWorkingPoints[offset + 2] = tailRestPoints[offset + 2]
+                        + (float) (Math.cos(phase) * amplitude * 0.34 * bend);
+                }
+                tailMesh.getPoints().setAll(tailWorkingPoints);
+            }
+            if (trident != null && tridentArc != null) {
+                tridentArc.setAngle(thrust * -52.0 * facing);
+                trident.setTranslateX(thrust * 44.0 * facing / meshScale);
+                trident.setTranslateY(thrust * -10.0 / meshScale);
+            }
         }
     }
 
@@ -132,11 +242,11 @@ public final class Runtime3DLayer {
         GameContext.State state = context.getState();
         if (state == GameContext.State.MENU) {
             if (!actors.isVisible()) actors.setVisible(true);
-            if (!modelTemplates.containsKey("characters/01_adapa_ataque_thrust")
-                && !pendingModels.containsKey("characters/01_adapa_ataque_thrust")) {
-                requestModel("characters/01_adapa_ataque_thrust");
+            if (!modelTemplates.containsKey(HERO_MODEL) && !pendingModels.containsKey(HERO_MODEL)) {
+                requestModel(HERO_MODEL);
             }
-            Actor hero = actor("menu-hero", "characters/01_adapa_heroi", 224, 420);
+            Actor hero = actor("menu-hero", HERO_MODEL, 224, 420);
+            if (hero == null) hero = actor("menu-hero", "characters/01_adapa_heroi", 224, 420);
             if (hero != null) place(hero, VIEW_W * 0.82, 255, 0.0, timeSeconds, 0);
             finishVisibleActors();
             return;
@@ -191,33 +301,43 @@ public final class Runtime3DLayer {
         }
 
         HeroEntity hero = context.getHero();
-        boolean attacking = hero.isShooting();
-        String heroModel = attacking ? "characters/01_adapa_ataque_thrust" : "characters/01_adapa_heroi";
-        Actor heroActor = actor(attacking ? "hero-attack" : "hero-swim", heroModel, 180, 410);
-        // Se o modelo de ataque ainda estiver sendo carregado, mantém o modelo
-        // de nado visível até o asset ficar pronto; nunca pisca para vazio.
-        if (heroActor == null && attacking) {
-            heroActor = actor("hero-swim", "characters/01_adapa_heroi", 180, 410);
-        }
-        if (heroActor != null) {
+        boolean dying = hero.isDying();
+        boolean attacking = hero.isShooting() && !dying;
+        Actor swimActor = actor("hero-swim", HERO_MODEL, 180, 410);
+        // Meshy remains a fallback; the authored Adapa includes the merfolk tail and trident.
+        if (swimActor == null) swimActor = actor("hero-swim", "characters/01_adapa_heroi_meshy", 180, 410);
+        if (swimActor != null) {
             double heroX = context.getCamera().toScreenX(hero.getInterpolatedX(alpha), alpha) + HeroEntity.HW / 2.0;
             double heroY = hero.getInterpolatedY(alpha) + HeroEntity.HH / 2.0;
             double facingSign = hero.isFacingRight() ? 1 : -1;
             double facingYaw = hero.isFacingRight() ? 0 : 180;
-            if (hero.isDying()) {
-                double deathProg = hero.getDeathProgress();
-                heroActor.node.setOpacity(Math.max(0.15, 1.0 - deathProg * 0.75));
-                place(heroActor, heroX, heroY,
-                    hero.getInterpolatedX(alpha) / 4000.0, timeSeconds, facingYaw, deathProg * 80.0 * facingSign);
+            long now = context.getNanoTime();
+            double attackProgress = hero.getAttackProgress(now);
+            long damageAge = hero.getInvulnerabilityElapsedNanos(now);
+            double damageRecoil = damageAge < 0 ? 0.0
+                : 1.0 - smoothStep(damageAge / 220_000_000.0);
+            double thrust = attacking ? attackThrustAmount(attackProgress) : 0.0;
+            double speedRatio = hero.getCurrentSpeedRatio();
+            double deathProgress = dying ? hero.getDeathProgress() : 0.0;
+            if (swimActor.heroRigMotion != null) {
+                swimActor.heroRigMotion.update(timeSeconds, speedRatio, thrust, facingSign,
+                    dying, deathProgress);
+            }
+            if (dying) {
+                swimActor.node.setOpacity(1.0);
+                place(swimActor, heroX, heroY,
+                    hero.getInterpolatedX(alpha) / 4000.0, timeSeconds, facingYaw, deathProgress * 80.0 * facingSign);
             } else {
-                double attackProgress = hero.getAttackProgress(context.getNanoTime());
-                double attackLunge = Math.sin(Math.PI * attackProgress) * 8 * facingSign;
-                heroActor.bodyMotion.setAngle(attacking
-                    ? -Math.sin(Math.PI * attackProgress) * 3.5 * facingSign
-                    : Math.sin(timeSeconds * (3.0 + hero.getCurrentSpeedRatio() * 3.5)) * 0.7);
-                // US-042: variacao de opacidade da malha 3D durante invulnerabilidade (sem retangulo)
-                heroActor.node.setOpacity(hero.getRenderOpacity(context.getNanoTime()));
-                place(heroActor, heroX + attackLunge, heroY,
+                double attackLunge = thrust * 34.0 * facingSign;
+                double swimRate = 3.0 + hero.getCurrentSpeedRatio() * 3.5;
+                double swimBob = Math.sin(timeSeconds * swimRate) * (2.0 + speedRatio * 1.5);
+                double swimSway = Math.sin(timeSeconds * swimRate) * (2.4 + speedRatio * 1.8);
+                double attackLean = -thrust * 22.0 * facingSign;
+                double damageLean = damageRecoil * 9.0 * facingSign;
+                swimActor.bodyMotion.setAngle(swimSway + attackLean + damageLean);
+                swimActor.node.setOpacity(1.0);
+                place(swimActor, heroX + attackLunge - damageRecoil * 18.0 * facingSign,
+                    heroY + swimBob - damageRecoil * 4.0,
                     hero.getInterpolatedX(alpha) / 4000.0, timeSeconds, facingYaw);
             }
         }
@@ -451,8 +571,11 @@ public final class Runtime3DLayer {
                 template = pending.join();
                 modelTemplates.put(modelName, template);
             }
-            ObjModelLoader.Model model = ObjModelLoader.instance(template, targetWidth, targetHeight, tint);
+            boolean animateHeroMeshes = "hero-swim".equals(id) && HERO_MODEL.equals(modelName);
+            ObjModelLoader.Model model = ObjModelLoader.instance(template, targetWidth, targetHeight, tint,
+                animateHeroMeshes);
             Actor loaded = new Actor(modelName, model.node(), targetWidth, targetHeight, tint);
+            if (animateHeroMeshes) loaded.heroRigMotion = new HeroRigMotion(loaded.node, targetHeight);
             loaded.node.setVisible(false);
             actorsById.put(id, loaded);
             (modelName.startsWith("scenery/") ? scenery : actors).getChildren().add(loaded.node);
@@ -507,6 +630,19 @@ public final class Runtime3DLayer {
 
     private int contextPhase() {
         return Math.max(1, Math.min(5, activePhase));
+    }
+
+    static double attackThrustAmount(double progress) {
+        double t = Math.max(0.0, Math.min(1.0, progress));
+        if (t < 0.20) return -0.18 * smoothStep(t / 0.20);
+        if (t < 0.48) return -0.18 + 1.18 * smoothStep((t - 0.20) / 0.28);
+        if (t < 0.62) return 1.0;
+        return 1.0 - smoothStep((t - 0.62) / 0.38);
+    }
+
+    private static double smoothStep(double t) {
+        double clamped = Math.max(0.0, Math.min(1.0, t));
+        return clamped * clamped * (3.0 - 2.0 * clamped);
     }
 
     private int activePhase = 1;

@@ -23,6 +23,8 @@ import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,7 +39,9 @@ public class PhaseInspectionCaptureTest {
 
     private static final int W = 1366;
     private static final int H = 768;
-    private static final Path OUT_DIR = Path.of(".claude/capturas/inspecao");
+    private static final Path OUT_DIR = Path.of(System.getProperty(
+        "apsu.shotDir", "docs/validacao/parte1-heroi"));
+    private static final int SEQUENCE_SCALE = 1;
 
     @BeforeAll
     static void initJavaFX() throws Exception {
@@ -50,6 +54,13 @@ public class PhaseInspectionCaptureTest {
     }
 
     private static void saveNode(StackPane root, Canvas canvas, String filename) throws Exception {
+        BufferedImage bImage = snapshot(root, canvas);
+        File targetFile = OUT_DIR.resolve(filename).toFile();
+        ImageIO.write(bImage, "png", targetFile);
+        System.out.println("Screenshot gravado: " + targetFile.getAbsolutePath());
+    }
+
+    private static BufferedImage snapshot(StackPane root, Canvas canvas) {
         SnapshotParameters params = new SnapshotParameters();
         params.setFill(Color.BLACK);
 
@@ -69,9 +80,19 @@ public class PhaseInspectionCaptureTest {
                 bImage.setRGB(x, y, pr.getArgb(x, y));
             }
         }
-        File targetFile = OUT_DIR.resolve(filename).toFile();
-        ImageIO.write(bImage, "png", targetFile);
-        System.out.println("Screenshot gravado: " + targetFile.getAbsolutePath());
+        return bImage;
+    }
+
+    private static void saveSequenceFrame(StackPane root, Canvas canvas, Path sequenceDir,
+                                          int frameNumber) throws Exception {
+        BufferedImage source = snapshot(root, canvas);
+        BufferedImage scaled = new BufferedImage(source.getWidth() / SEQUENCE_SCALE,
+            source.getHeight() / SEQUENCE_SCALE, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = scaled.createGraphics();
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        graphics.drawImage(source, 0, 0, scaled.getWidth(), scaled.getHeight(), null);
+        graphics.dispose();
+        ImageIO.write(scaled, "jpg", sequenceDir.resolve(String.format("frame_%04d.jpg", frameNumber)).toFile());
     }
 
     @Test
@@ -108,6 +129,31 @@ public class PhaseInspectionCaptureTest {
                 advance(context, renderer, gc, uiGc, 60);
                 saveNode(root, canvas, "02_fase_1_inicio.png");
 
+                // Revisão de poses: mesmas coordenadas e fundo para comparar o ciclo inteiro.
+                context.getCamera().setX(0);
+                context.getHero().resetPosition(500, 300);
+                advance(context, renderer, gc, uiGc, 2);
+                saveNode(root, canvas, "hero_nado_00.png");
+                advance(context, renderer, gc, uiGc, 8);
+                saveNode(root, canvas, "hero_nado_01.png");
+                long attackDuration = (long) (br.apsu.model.hero.HeroEntity.ATTACK_DURATION_SECONDS * 1_000_000_000L);
+                double[] attackPhases = {0.0, 0.12, 0.25, 0.40, 0.55, 0.70, 0.85, 0.98};
+                for (int i = 0; i < attackPhases.length; i++) {
+                    context.getHero().triggerShooting(context.getNanoTime() - (long) (attackDuration * attackPhases[i]));
+                    renderer.render(gc, uiGc, context, W, H);
+                    saveNode(root, canvas, String.format("hero_ataque_%02d.png", i));
+                }
+                context.getHero().triggerShooting(context.getNanoTime());
+                advance(context, renderer, gc, uiGc, 8);
+                saveNode(root, canvas, "hero_ataque.png");
+                context.getHero().applyDamage(1.0, context.getNanoTime());
+                advance(context, renderer, gc, uiGc, 1);
+                saveNode(root, canvas, "hero_dano.png");
+                context.getHero().startDying();
+                advance(context, renderer, gc, uiGc, 30);
+                saveNode(root, canvas, "hero_morte.png");
+                context.getHero().resetDying();
+
                 // 3. Fase 1: Ecolocalização acionada (ondas expansivas de sonar)
                 context.getEchoController().trigger();
                 advance(context, renderer, gc, uiGc, 30); // 0.5s após disparo
@@ -132,9 +178,86 @@ public class PhaseInspectionCaptureTest {
                 saveNode(root, canvas, "05_fase_1_portal_selado.png");
 
                 // 6. Fase 2: Cavernas de Coral e Naufrágio
+                // Isola a sequência de animação dos danos e diálogos exercitados
+                // nos screenshots anteriores da fase 1.
+                context = new GameContext(new SaveManager(Path.of("target/test-capture-phase2-save.json")),
+                    new EventBus());
                 context.startP2();
+                for (int i = 0; i < 64 && context.isOverlayActive(); i++) context.advanceOverlay();
                 advance(context, renderer, gc, uiGc, 60);
                 saveNode(root, canvas, "06_fase_2_caverna_coral.png");
+
+                if (Boolean.getBoolean("apsu.captureSequence")) {
+                    // Sequência contínua da fase 2 após abrir o baú: captura cada
+                    // frame do nado, disparo, dano/invulnerabilidade e morte.
+                    Path postChestDir = OUT_DIR.resolve("fase2-pos-bau-frame-a-frame");
+                    Files.createDirectories(postChestDir);
+                    int sequenceFrame = 0;
+                    if (context.getCutsceneController().isActive()) {
+                        context.getCutsceneController().skip(context.getHero().getX());
+                    }
+                    context.getHero().setX(context.getChestWX());
+                    context.getHero().setY(context.getChestWY());
+                    // Deixa o jogo disparar a introdução do guardião por proximidade;
+                    // conclui essa cena antes de interagir para a tecla E abrir o baú.
+                    context.update(context.getNanoTime() + 1_000_000_000L / 60L);
+                    renderer.render(gc, uiGc, context, W, H);
+                    for (int i = 0; i < 4 && context.getCutsceneController().isActive(); i++) {
+                        context.getCutsceneController().skip(context.getHero().getX());
+                    }
+                    context.getCutsceneController().stop();
+                    for (int i = 0; i < 64 && context.isOverlayActive(); i++) context.advanceOverlay();
+                    context.getInputManager().clearKeys();
+                    assertTrue(!context.isOverlayActive(), "O diálogo deve terminar antes da interação com o baú");
+                    context.getInputManager().registerKeyPress(javafx.scene.input.KeyCode.E);
+                    sequenceFrame = captureFrames(context, renderer, gc, uiGc, root, canvas,
+                        postChestDir, sequenceFrame, 1);
+                    context.getInputManager().registerKeyRelease(javafx.scene.input.KeyCode.E,
+                        context.getNanoTime());
+                    sequenceFrame = captureFrames(context, renderer, gc, uiGc, root, canvas,
+                        postChestDir, sequenceFrame, 2);
+                    assertTrue(context.isChestOpen(), "A sequência deve começar após interação real com o baú");
+                    assertTrue(context.getHero().hasBubblePower(), "O baú deve despertar o poder de bolhas");
+                    // Deixa os inimigos fora deste ensaio para que colisões aleatórias
+                    // não escondam o corpo durante as poses de nado e ataque.
+                    context.getEnemies().clear();
+                    context.getProjectiles().clear();
+                    context.getHero().resetPosition(context.getHero().getX(), 220);
+                    context.getHero().setHasBubblePower(true);
+                    context.getCamera().setX(context.getHero().getX());
+
+                    context.getInputManager().registerKeyPress(javafx.scene.input.KeyCode.RIGHT);
+                    sequenceFrame = captureFrames(context, renderer, gc, uiGc, root, canvas,
+                        postChestDir, sequenceFrame, 24);
+                    context.getInputManager().registerKeyRelease(javafx.scene.input.KeyCode.RIGHT,
+                        context.getNanoTime());
+                    sequenceFrame = captureFrames(context, renderer, gc, uiGc, root, canvas,
+                        postChestDir, sequenceFrame, 68);
+
+                    // Return to the same safe composition for the combat poses:
+                    // the swim pass must not drift into the portal before damage/death.
+                    double showcaseX = context.getChestWX() + 300;
+                    context.getInputManager().clearKeys();
+                    context.getHero().resetPosition(showcaseX, 220);
+                    context.getHero().setHasBubblePower(true);
+                    context.getCamera().setX(showcaseX);
+                    sequenceFrame = captureFrames(context, renderer, gc, uiGc, root, canvas,
+                        postChestDir, sequenceFrame, 12);
+
+                    context.getInputManager().registerKeyPress(javafx.scene.input.KeyCode.SPACE);
+                    sequenceFrame = captureFrames(context, renderer, gc, uiGc, root, canvas,
+                        postChestDir, sequenceFrame, 1);
+                    context.getInputManager().registerKeyRelease(javafx.scene.input.KeyCode.SPACE,
+                        context.getNanoTime());
+                    sequenceFrame = captureFrames(context, renderer, gc, uiGc, root, canvas,
+                        postChestDir, sequenceFrame, 59);
+                    context.getHero().applyDamage(1.0, context.getNanoTime());
+                    sequenceFrame = captureFrames(context, renderer, gc, uiGc, root, canvas,
+                        postChestDir, sequenceFrame, 60);
+                    context.getHero().startDying();
+                    captureFrames(context, renderer, gc, uiGc, root, canvas,
+                        postChestDir, sequenceFrame, 120);
+                }
 
                 // 7. Fase 2: Diálogo com Enki Eremita
                 for (GuardianEntity g : context.getGuardians()) {
@@ -189,6 +312,14 @@ public class PhaseInspectionCaptureTest {
         assertTrue(Files.exists(OUT_DIR.resolve("04_fase_1_enki_dialogo.png")));
         assertTrue(Files.exists(OUT_DIR.resolve("09_fase_4_abismo_vulcanico.png")));
         assertTrue(Files.exists(OUT_DIR.resolve("11_fase_5_boss_kullullu.png")));
+        assertTrue(Files.exists(OUT_DIR.resolve("hero_ataque.png")));
+        assertTrue(Files.exists(OUT_DIR.resolve("hero_nado_00.png")));
+        assertTrue(Files.exists(OUT_DIR.resolve("hero_nado_01.png")));
+        for (int i = 0; i < 8; i++) {
+            assertTrue(Files.exists(OUT_DIR.resolve(String.format("hero_ataque_%02d.png", i))));
+        }
+        assertTrue(Files.exists(OUT_DIR.resolve("hero_dano.png")));
+        assertTrue(Files.exists(OUT_DIR.resolve("hero_morte.png")));
     }
 
     private void advance(GameContext context, RenderEngine renderer, GraphicsContext gc, GraphicsContext uiGc, int frames) {
@@ -198,5 +329,18 @@ public class PhaseInspectionCaptureTest {
             context.update(now);
             renderer.render(gc, uiGc, context, W, H);
         }
+    }
+
+    private int captureFrames(GameContext context, RenderEngine renderer, GraphicsContext gc,
+                              GraphicsContext uiGc, StackPane root, Canvas canvas,
+                              Path sequenceDir, int firstFrame, int count) throws Exception {
+        long stepNanos = 1_000_000_000L / 60L;
+        for (int i = 0; i < count; i++) {
+            long now = context.getNanoTime() + stepNanos;
+            context.update(now);
+            renderer.render(gc, uiGc, context, W, H);
+            saveSequenceFrame(root, canvas, sequenceDir, firstFrame + i);
+        }
+        return firstFrame + count;
     }
 }

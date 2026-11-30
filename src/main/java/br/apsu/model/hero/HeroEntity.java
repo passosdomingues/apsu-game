@@ -54,7 +54,12 @@ public class HeroEntity {
     }
 
     public boolean isDying() { return dying; }
-    public void startDying() { this.dying = true; this.deathTimer = 0.0; this.invulnerable = true; }
+    public void startDying() {
+        this.dying = true;
+        this.deathTimer = 0.0;
+        this.invulnerable = true;
+        this.shooting = false;
+    }
     public void resetDying() { this.dying = false; this.deathTimer = 0.0; }
     public double getDeathProgress() { return dying ? Math.min(1.0, deathTimer / DEATH_DURATION) : 0.0; }
     public void updateDeath(double dt) { if (dying) { deathTimer += dt; y += 1.2; vy = 0.6; } }
@@ -208,6 +213,7 @@ public class HeroEntity {
         hp = Math.max(0, hp - damage);
         invulnerable = true;
         invulnerableTime = nanoTime;
+        shooting = false;
     }
 
     public void heal(double amount) {
@@ -233,6 +239,12 @@ public class HeroEntity {
         }
         // Alterna entre 0.25 e 0.85 a cada ~70 ms sem nenhum contorno retangular
         return ((elapsed / 70_000_000L) % 2 == 0) ? 0.25 : 0.85;
+    }
+
+    /** Elapsed time in the current damage invulnerability window, or -1 when inactive. */
+    public long getInvulnerabilityElapsedNanos(long currentNanoTime) {
+        return invulnerable && currentNanoTime >= invulnerableTime
+            ? currentNanoTime - invulnerableTime : -1;
     }
 
     public void triggerShooting(long nanoTime) {

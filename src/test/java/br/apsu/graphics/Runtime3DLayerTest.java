@@ -35,6 +35,17 @@ class Runtime3DLayerTest {
     }
 
     @Test
+    @DisplayName("Estocada tem recuo, avanço e retorno sem trocar de malha")
+    void attackThrustHasWindupStrikeAndRecovery() {
+        assertEquals(0.0, Runtime3DLayer.attackThrustAmount(0.0), 0.001);
+        assertTrue(Runtime3DLayer.attackThrustAmount(0.15) < -0.10);
+        assertTrue(Runtime3DLayer.attackThrustAmount(0.42) > 0.70);
+        assertEquals(1.0, Runtime3DLayer.attackThrustAmount(0.55), 0.001);
+        assertTrue(Runtime3DLayer.attackThrustAmount(0.82) < 0.50);
+        assertEquals(0.0, Runtime3DLayer.attackThrustAmount(1.0), 0.001);
+    }
+
+    @Test
     @DisplayName("paletteTint retorna cores validas e consistentes por fase e papel")
     void paletteTintProvidesDistinctTintsAcrossPhasesAndRoles() {
         Color heroP1 = Runtime3DLayer.paletteTint(1, "menu-hero");

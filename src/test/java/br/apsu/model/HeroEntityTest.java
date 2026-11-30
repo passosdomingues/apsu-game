@@ -101,6 +101,18 @@ public class HeroEntityTest {
     }
 
     @Test
+    @DisplayName("Dano e morte encerram a pose de ataque sem alterar o disparo")
+    void damageAndDeathInterruptAttackPose() {
+        hero.triggerShooting(1_000_000_000L);
+        hero.applyDamage(1.0, 1_050_000_000L);
+        assertFalse(hero.isShooting(), "Dano deve interromper a pose visual de ataque");
+
+        hero.triggerShooting(2_000_000_000L);
+        hero.startDying();
+        assertFalse(hero.isShooting(), "A morte deve ser terminal para a pose de ataque");
+    }
+
+    @Test
     @DisplayName("Cura de vida respeitando o limite maxHP")
     void testHealing() {
         hero.applyDamage(2.0, 1000L);
