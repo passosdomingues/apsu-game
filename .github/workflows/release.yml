@@ -4,9 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing Git tag to publish
+        description: Current main tag to publish (older tags are rejected)
         required: true
-        default: v20261118-205700
         type: string
   push:
     tags: ['v*']
@@ -14,14 +13,36 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: apsu-game-release
+  cancel-in-progress: false
+
 jobs:
   test:
+    if: github.event.deleted != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out tagged source
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref }}
+
+      - name: Require the tag to match the current main revision
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]{8}-[0-9]{6}$ ]]; then
+            echo "::error::Tag fora do formato de release: $RELEASE_TAG"
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          tag_commit="$(git rev-parse "$RELEASE_TAG^{commit}")"
+          main_commit="$(git rev-parse FETCH_HEAD)"
+          if [[ "$tag_commit" != "$main_commit" ]]; then
+            echo "::error::A release precisa apontar para o commit atual de main. Tag=$tag_commit main=$main_commit"
+            exit 1
+          fi
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -34,6 +55,7 @@ jobs:
         run: xvfb-run mvn --batch-mode verify -Djavafx.platform=linux
 
   build-platforms:
+    if: github.event.deleted != true
     needs: test
     strategy:
       fail-fast: false
@@ -171,6 +193,7 @@ jobs:
           retention-days: 1
 
   publish:
+    if: github.event.deleted != true
     needs: build-platforms
     runs-on: ubuntu-latest
     steps:
@@ -235,6 +258,34 @@ jobs:
           EOF
           fi
 
+          python3 - "$RELEASE_TAG" "$GITHUB_REPOSITORY" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          tag, repository = sys.argv[1:]
+          notes_path = Path('dist/release-notes.md')
+          notes = notes_path.read_text()
+          notes = re.sub(r'v\d{8}-\d{6}', tag, notes)
+          notes = re.sub(
+              r'https://github\.com/[^/\s)]+/[^/\s)]+/releases/download/[^/\s)]+/',
+              f'https://github.com/{repository}/releases/download/{tag}/',
+              notes,
+          )
+          required = [
+              f'https://github.com/{repository}/releases/download/{tag}/apsu-game-{tag}-windows-x64.exe',
+              f'https://github.com/{repository}/releases/download/{tag}/apsu-game-{tag}-linux-x64.deb',
+              f'https://github.com/{repository}/releases/download/{tag}/apsu-game-{tag}-macos-arm64.dmg',
+              f'https://github.com/{repository}/releases/download/{tag}/apsu-game-{tag}-macos-x64.dmg',
+          ]
+          missing = [url for url in required if url not in notes]
+          if missing:
+              raise SystemExit('Links de instaladores ausentes nas notas: ' + ', '.join(missing))
+          if re.search(r'v\d{8}-\d{6}', notes):
+              raise SystemExit('As notas ainda têm referências a outra versão.')
+          notes_path.write_text(notes)
+          PY
+
       - name: Create or update GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -252,8 +303,36 @@ jobs:
               done
             mapfile -t assets < <(find dist -maxdepth 1 -type f ! -name 'release-notes.md' -printf '%p\n' | sort)
             gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
-            gh release edit "$RELEASE_TAG" --title "As Águas de Apsu $RELEASE_TAG" --notes-file dist/release-notes.md
+            gh release edit "$RELEASE_TAG" --title "As Águas de Apsu $RELEASE_TAG" --notes-file dist/release-notes.md --latest
           else
             mapfile -t assets < <(find dist -maxdepth 1 -type f ! -name 'release-notes.md' -printf '%p\n' | sort)
-            gh release create "$RELEASE_TAG" "${assets[@]}" --verify-tag --title "As Águas de Apsu $RELEASE_TAG" --notes-file dist/release-notes.md
+            gh release create "$RELEASE_TAG" "${assets[@]}" --verify-tag --title "As Águas de Apsu $RELEASE_TAG" --notes-file dist/release-notes.md --latest
           fi
+
+          required_assets=(
+            "apsu-game-${RELEASE_TAG}-windows-x64.exe"
+            "apsu-game-${RELEASE_TAG}-linux-x64.deb"
+            "apsu-game-${RELEASE_TAG}-macos-arm64.dmg"
+            "apsu-game-${RELEASE_TAG}-macos-x64.dmg"
+            "apsu-game-${RELEASE_TAG}-windows-x64.jar"
+            "apsu-game-${RELEASE_TAG}-linux-x64.jar"
+            "apsu-game-${RELEASE_TAG}-macos-arm64.jar"
+            "apsu-game-${RELEASE_TAG}-macos-x64.jar"
+            "apsu-game-${RELEASE_TAG}-resources.zip"
+          )
+          published_assets="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')"
+          for required_asset in "${required_assets[@]}"; do
+            if ! grep -Fxq "$required_asset" <<<"$published_assets"; then
+              echo "::error::Artefato obrigatório ausente na release: $required_asset"
+              exit 1
+            fi
+          done
+
+          # Só remove releases antigas depois de confirmar que a nova tem os instaladores e pacotes.
+          # As tags ficam no Git para preservar a identificação das versões antigas.
+          gh release list --limit 1000 --json tagName --jq '.[].tagName' |
+            while IFS= read -r old_tag; do
+              [[ "$old_tag" =~ ^v[0-9]{8}-[0-9]{6}$ ]] || continue
+              [[ "$old_tag" == "$RELEASE_TAG" ]] && continue
+              gh release delete "$old_tag" --yes
+            done
