@@ -1,11 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $releaseDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$jar = Get-ChildItem -Path $releaseDir -Filter 'apsu-game-v*-windows-x64.jar' |
-    Sort-Object Name -Descending | Select-Object -First 1
-if ($jar -and $jar.Name -match '^apsu-game-(v\d{8}-\d{6})-windows-x64\.jar$') {
-    $releaseTag = $Matches[1]
-}
-$resources = if ($releaseTag) { Get-Item -Path (Join-Path $releaseDir "apsu-game-$releaseTag-resources.zip") -ErrorAction SilentlyContinue }
+$jar = Get-Item -Path (Join-Path $releaseDir 'apsu-game-windows-x64.jar') -ErrorAction SilentlyContinue
+$resources = Get-Item -Path (Join-Path $releaseDir 'apsu-game-resources.zip') -ErrorAction SilentlyContinue
 if (-not $jar -or -not $resources) {
     throw 'Coloque nesta pasta o JAR Windows e o arquivo de recursos da mesma release.'
 }

@@ -13,8 +13,8 @@ case "$system:$machine" in
 esac
 
 shopt -s nullglob
-jars=("$release_dir"/apsu-game-v*-"$platform".jar)
-resources=("$release_dir"/apsu-game-v*-resources.zip)
+jars=("$release_dir"/apsu-game-"$platform".jar)
+resources=("$release_dir"/apsu-game-resources.zip)
 if ((${#jars[@]} != 1 || ${#resources[@]} != 1)); then
   echo "Coloque nesta pasta o JAR de $platform e o arquivo de recursos da mesma release." >&2
   exit 1

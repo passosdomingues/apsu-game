@@ -76,4 +76,27 @@ public class EnemyEntityTest {
         assertFalse(leviata.isAlive());
         assertTrue(leviata.isDying());
     }
+
+    @Test
+    @DisplayName("Inimigo alerta, persegue após o aviso e expõe pulsos de ataque e dano")
+    void aggressiveEnemyTracksHeroAndSignalsCombatStates() {
+        EnemyEntity enemy = new EnemyEntity(EnemyType.PEIXE, 500, 300, 1.0, 40);
+        double originalX = enemy.getWorldX();
+        for (int frame = 0; frame < 24; frame++) {
+            enemy.updateAggressive(1.0 / 60.0, frame / 60.0, 1.0,
+                120, 350, 600, 840, 150);
+        }
+
+        assertTrue(enemy.isAggro(), "Ao notar o herói, o inimigo deve entrar em alerta");
+        assertTrue(enemy.getWorldX() < originalX, "Depois do telegráfo, o inimigo deve nadar em direção ao herói");
+
+        enemy.beginAttack();
+        enemy.update(1.0 / 60.0, 1.0, 1.0);
+        assertTrue(enemy.getAttackPulse() > 0, "O disparo deve acionar a animação de ataque");
+
+        enemy.takeDamage(1);
+        assertTrue(enemy.getDamageFlash() > 0, "O acerto deve acionar o feedback de dano");
+        enemy.update(0.1, 1.1, 1.0);
+        assertTrue(enemy.getDamageFlash() < 1.0, "O feedback de dano deve decair suavemente");
+    }
 }

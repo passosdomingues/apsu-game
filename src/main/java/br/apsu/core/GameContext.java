@@ -34,6 +34,11 @@ import java.util.Objects;
  * mecânicas ambientais (correntes, pressão, obstáculos móveis, lava).
  */
 public class GameContext {
+    static final double HERO_CONTACT_X_INSET = 8.0;
+    static final double HERO_CONTACT_Y_INSET = 21.0;
+    static final double HERO_CONTACT_WIDTH = HeroEntity.HW - HERO_CONTACT_X_INSET * 2.0;
+    static final double HERO_CONTACT_HEIGHT = HeroEntity.HH - HERO_CONTACT_Y_INSET * 2.0;
+
     /** NOTA IMPORTANTE — SISTEMA DE COORDENADAS:
      * Herói, inimigos e projéteis operam em COORDENADAS DE MUNDO (worldX).
      * A câmera converte para tela APENAS na hora de renderizar.
@@ -947,7 +952,7 @@ public class GameContext {
             }
 
             // Colisão Direta Herói <-> Boss (US-002: dano de contato com Kullullû)
-            if (!hero.isInvulnerable() && heroHits(boss.getX() + 18, boss.getY() + 18,
+            if (!hero.isInvulnerable() && heroContactHits(boss.getX() + 18, boss.getY() + 18,
                                                     BossEntity.BW - 36, BossEntity.BH - 36)) {
                 // BUGFIX 2026-08-15: P5 é arena fixa (sem scroll de câmera) — hero.getX()
                 // já É a coordenada de tela nessa fase. camera.toScreenX() aqui subtraía o
@@ -1262,7 +1267,15 @@ public class GameContext {
                 continue;
             }
             if (!e.isAlive()) continue;
-            e.update(t, getThreatMultiplier());
+            if (difficulty == Difficulty.FACIL) {
+                e.update(1.0 / 60.0, t, getThreatMultiplier());
+            } else {
+                double aggroRange = difficulty == Difficulty.DIFICIL ? 760 : 440;
+                double chaseSpeed = difficulty == Difficulty.DIFICIL ? 148 : 82;
+                e.updateAggressive(1.0 / 60.0, t, getThreatMultiplier(),
+                    hero.getX() + HeroEntity.HW / 2.0, hero.getY() + HeroEntity.HH / 2.0,
+                    aggroRange, aggroRange + 240, chaseSpeed);
+            }
             enemyQuadTree.insert(e);
 
             // Disparo: apenas inimigos visíveis (já existia ex > 0 && ex < 1366).
@@ -1278,16 +1291,22 @@ public class GameContext {
                 double screenEx = camera.toScreenX(ex);
                 double heroScreenX = camera.toScreenX(hero.getX());
                 long shootCooldown = difficulty.getEnemyShootIntervalNanos();
-                if (screenEx > 0 && screenEx < 1366 && (nanoTime - e.getLastShotTime()) > shootCooldown) {
+                if (screenEx > 0 && screenEx < 1366 && e.isAggro()
+                    && (nanoTime - e.getLastShotTime()) > shootCooldown) {
+                    e.prepareAttack();
+                }
+                if (screenEx > 0 && screenEx < 1366 && e.consumeAttackReady()) {
                     e.setLastShotTime(nanoTime);
+                    e.beginAttack();
                     double dx = heroScreenX + HeroEntity.HW/2 - screenEx;
                     double dy = hero.getY() + HeroEntity.HH/2 - e.getCurrentY();
                     double len = Math.sqrt(dx*dx + dy*dy);
                     if (len > 0) {
                         // B3-FIX: projétil inimigo criado em coordenadas de MUNDO
+                        double projectileSpeed = difficulty == Difficulty.DIFICIL ? 5.8 : 4.5;
                         projectiles.add(new Projectile(Projectile.Type.ENEMY_MALIGN,
                             e.getWorldX(), e.getCurrentY() + e.getType().getHeight()/2,
-                            dx/len * 4.5, dy/len * 4.5, 0.2, false));
+                            dx/len * projectileSpeed, dy/len * projectileSpeed, 0.2, false));
                     }
                 }
             }
@@ -1395,7 +1414,7 @@ public class GameContext {
                     }
                     return;
                 }
-                e.setAlive(false);
+                e.takeDamage(e.getHp());
                 adaptiveDifficulty.recordEnemyDefeated();
                 double direction = hero.getX() + HeroEntity.HW / 2 < e.getWorldX() + e.getType().getWidth() / 2 ? -1 : 1;
                 hurtHero(difficulty.getCollisionDamage() * 0.60, direction * 4.0, -2.5, Color.RED, 6);
@@ -1496,6 +1515,14 @@ public class GameContext {
             x, y, width, height);
     }
 
+    /** Corpo principal de contato compartilhado por inimigos e pelo boss. */
+    private boolean heroContactHits(double x, double y, double width, double height) {
+        return rectsHit(hero.getX() + HERO_CONTACT_X_INSET,
+            hero.getY() + HERO_CONTACT_Y_INSET,
+            HERO_CONTACT_WIDTH, HERO_CONTACT_HEIGHT,
+            x, y, width, height);
+    }
+
     public void pushHeroOutOfObstacle(double ox, double oy, double ow, double oh) {
         double hx = hero.getX() + 20;
         double hy = hero.getY() + 44;
@@ -1546,12 +1573,11 @@ public class GameContext {
         double width = enemy.getType().getWidth();
         double height = enemy.getType().getHeight();
         if (enemy.getType() == EnemyType.LEVIATA) {
-            // US-040: Intersecao de caixas delimitadoras para o Leviata Menor (sub-boss)
-            return rectsHit(hero.getX(), hero.getY(), HeroEntity.HW, HeroEntity.HH,
-                            enemy.getWorldX(), enemy.getCurrentY(), width, height);
+            // US-040: mantém a caixa completa do sub-boss e usa o mesmo corpo do herói.
+            return heroContactHits(enemy.getWorldX(), enemy.getCurrentY(), width, height);
         }
         // Inimigo comum precisa sobrepor 55% central do corpo — evita dano à distância
-        return heroHits(enemy.getWorldX() + width * 0.225, enemy.getCurrentY() + height * 0.225,
+        return heroContactHits(enemy.getWorldX() + width * 0.225, enemy.getCurrentY() + height * 0.225,
             width * 0.55, height * 0.55);
     }
 

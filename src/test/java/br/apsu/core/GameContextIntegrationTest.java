@@ -200,6 +200,112 @@ public class GameContextIntegrationTest {
             "O índice de colisão deve ser atualizado mesmo quando o jogador não dispara");
         assertTrue(context.getHero().isInvulnerable());
         assertFalse(contact.isAlive(), "O contato deve afastar o inimigo que atingiu o herói");
+        assertTrue(contact.isDying(), "O inimigo derrotado por contato deve tocar a animação de morte");
+    }
+
+    @Test
+    @DisplayName("No modo difícil, inimigo alerta, persegue e dispara bolha de lava")
+    void hardModeEnemyChasesAndFiresLavaBubble() {
+        context.reset();
+        context.setDifficulty(Difficulty.DIFICIL);
+        context.startP4();
+        context.getEnemies().clear();
+        context.getProjectiles().clear();
+        context.getSceneryElements().clear();
+        context.getHero().resetPosition(100, 300);
+        EnemyEntity hunter = new EnemyEntity(EnemyType.ARRAIAO, 760, 300, 0, 0);
+        context.getEnemies().add(hunter);
+
+        long now = 1_000_000_000L;
+        // Cooldown difícil (2.2 s) + telegraph de 0.46 s; validar durante o recuo visível.
+        for (int frame = 0; frame < 170; frame++) {
+            context.update(now + frame * 16_666_667L);
+        }
+
+        assertTrue(hunter.isAggro(), "O inimigo deve perceber o herói dentro do raio de alerta do modo difícil");
+        assertTrue(hunter.getWorldX() < hunter.getHomeX(), "O arraião deve avançar na direção do herói");
+        assertTrue(hunter.getAttackPulse() > 0, "O disparo deve ter uma pose de ataque visível");
+        assertTrue(context.getProjectiles().stream().anyMatch(p -> p.getType() == Projectile.Type.ENEMY_MALIGN),
+            "A ofensiva do modo difícil deve usar as bolhas de lava já renderizadas pelo jogo");
+    }
+
+    @Test
+    @DisplayName("Hitbox corporal reconhece contato na borda e rejeita separação para todos os inimigos")
+    void enemyContactHitboxCatchesBodyEdgeAndRejectsSeparatedEnemy() {
+        for (EnemyType type : EnemyType.values()) {
+            assertEnemyContactAtEdge(type, true);
+            assertEnemyContactAtEdge(type, false);
+        }
+    }
+
+    private void assertEnemyContactAtEdge(EnemyType type, boolean shouldOverlap) {
+        context.reset();
+        context.setDifficulty(Difficulty.MEDIO);
+        context.startP4();
+        context.getEnemies().clear();
+        context.getProjectiles().clear();
+        context.getSceneryElements().clear();
+
+        double heroX = 100;
+        double heroY = 220;
+        context.getHero().resetPosition(heroX, heroY);
+        double heroBodyRight = heroX + GameContext.HERO_CONTACT_X_INSET + GameContext.HERO_CONTACT_WIDTH;
+        double enemyWidth = type.getWidth();
+        double enemyInnerLeft = type == EnemyType.LEVIATA ? 0 : enemyWidth * 0.225;
+        double edgeGap = shouldOverlap ? -3 : 3;
+        EnemyEntity enemy = new EnemyEntity(type,
+            heroBodyRight - enemyInnerLeft + edgeGap, heroY + 50, 0, 0);
+        context.getEnemies().add(enemy);
+        double hpBefore = context.getHero().getHp();
+
+        context.update(1_000_000_000L);
+
+        if (shouldOverlap) {
+            assertTrue(context.getHero().getHp() < hpBefore, type + " deve causar dano no contato pela borda corporal");
+            assertTrue(context.getHero().isInvulnerable());
+            assertEquals(type == EnemyType.LEVIATA, enemy.isAlive(),
+                "Só o Leviatã permanece vivo após contato com o herói");
+        } else {
+            assertEquals(hpBefore, context.getHero().getHp(), 0.001,
+                type + " não deve causar dano quando há uma pequena separação do corpo");
+            assertFalse(context.getHero().isInvulnerable());
+            assertTrue(enemy.isAlive());
+        }
+    }
+
+    @Test
+    @DisplayName("Hitbox do boss reconhece contato na borda corporal e rejeita separação")
+    void bossContactHitboxCatchesBodyEdgeAndRejectsSeparatedHero() {
+        assertBossContactAtEdge(true);
+        assertBossContactAtEdge(false);
+    }
+
+    private void assertBossContactAtEdge(boolean shouldOverlap) {
+        context.reset();
+        context.setDifficulty(Difficulty.MEDIO);
+        context.startP5();
+        context.getProjectiles().clear();
+        context.update(1_000_000_000L); // estabiliza o primeiro passo do movimento do boss
+
+        BossEntity boss = context.getBoss();
+        double bossContactLeft = boss.getX() + 18;
+        double heroBodyRightOffset = GameContext.HERO_CONTACT_X_INSET + GameContext.HERO_CONTACT_WIDTH;
+        double edgeOffset = shouldOverlap ? 6 : -6;
+        context.getHero().resetPosition(bossContactLeft - heroBodyRightOffset + edgeOffset,
+            boss.getY() + 100);
+        double hpBefore = context.getHero().getHp();
+
+        context.update(1_016_666_667L);
+
+        if (shouldOverlap) {
+            assertTrue(context.getHero().getHp() < hpBefore,
+                "O boss deve causar dano quando a borda do corpo do herói toca sua hitbox");
+            assertTrue(context.getHero().isInvulnerable());
+        } else {
+            assertEquals(hpBefore, context.getHero().getHp(), 0.001,
+                "O boss não deve causar dano com uma pequena separação entre os corpos");
+            assertFalse(context.getHero().isInvulnerable());
+        }
     }
 
     @Test
