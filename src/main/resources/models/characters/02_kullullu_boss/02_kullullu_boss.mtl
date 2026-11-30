@@ -1,8 +1,8 @@
 # Blender 4.5.5 LTS MTL File: '02_kullullu_boss.blend'
 # www.blender.org
 
-newmtl BakedMaterial.002
-Ns 250.000000
+newmtl Meshy_kullullu_BaseColor.001
+Ns 102.399994
 Ka 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000
 Ke 0.000000 0.000000 0.000000

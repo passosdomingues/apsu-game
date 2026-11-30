@@ -485,7 +485,7 @@ public final class Runtime3DLayer {
                 double attackWindup = boss.isAttackTelegraphing(context.getNanoTime())
                     ? boss.getAttackTelegraphProgress(context.getNanoTime()) : 0.0;
                 bossActor.bodyMotion.setAngle(Math.sin(timeSeconds * phaseRate) * phaseTilt - attackWindup * 12.0);
-                place(bossActor, bodyX, bodyY, 0.5, timeSeconds, 90);
+                place(bossActor, bodyX, bodyY, 0.5, timeSeconds, 270);
             }
         }
 

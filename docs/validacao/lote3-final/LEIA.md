@@ -14,6 +14,6 @@ Capturas feitas a 1366×768 e 60 quadros/s. Os `frame_*.jpg` preservam cada quad
 
 - O Arraião já era instanciado na abertura da fase 4 e como reforço da fase 3. A deformação localizada nas extremidades das asas agora dá um ciclo de nado à malha existente; seu tamanho de exibição foi aumentado sem mudar hitbox ou dano.
 - Kullullû mantém os três ataques e telegraphs existentes. O deslocamento horizontal e vertical cresce por etapa e pausa durante a janela de aviso, para preservar a leitura de esquiva. O teste de entidade confirma amplitude progressiva e retomada sem salto.
-- Os frames revelam o principal limite visual restante: o modelo atual do boss tem silhueta vertical e ocupa parte do HUD em alguns enquadramentos. A próxima melhoria indicada é refazer apenas a malha/texture de Kullullû e do Arraião usando os renders existentes como referência, mantendo o OBJ/MTL e as animações procedurais do runtime.
+- A rodada Meshy posterior substituiu as malhas de Kullullû e do Arraião, mantendo OBJ/MTL, escala de runtime e animações procedurais. Kullullû agora usa pose vertical com tridente; as capturas atualizadas e a avaliação estão em `docs/validacao/lote3-meshy-final/LEIA.md`.
 - O pipeline procedural auditado não depende de LLM/API. A cena de recifes usa semente fixa 42; funções compartilhadas recebem `random.Random(seed)`. O gerador mestre chama scripts Blender sequencialmente. Meshy é a etapa externa e variável.
 - Game Over e Vitória renderizam corretamente, mas são telas estáticas simples; entram no lote visual seguinte.
