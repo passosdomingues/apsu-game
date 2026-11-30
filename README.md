@@ -5,7 +5,7 @@
 [![Windows .exe](https://img.shields.io/badge/Windows-Download_.EXE_(Instalador_Completo)-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest)
 [![Linux .deb](https://img.shields.io/badge/Linux-Download_.DEB-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest)
 [![macOS .dmg](https://img.shields.io/badge/macOS-Download_.DMG-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest)
-[![Release v20261130](https://img.shields.io/badge/Versão-v20261130--115543-brightgreen?style=for-the-badge)](https://github.com/passosdomingues/apsu-game/releases/tag/v20261130-115543)
+[![Release v20261130](https://img.shields.io/badge/Versão-v20261130--115543-brightgreen?style=for-the-badge)](https://github.com/passosdomingues/apsu-game/releases/tag/v20261130-125355)
 
 ---
 
@@ -13,7 +13,7 @@
 
 <div align="center">
 
-# 🪟 [⬇️ CLIQUE AQUI PARA BAIXAR O INSTALADOR WINDOWS (.EXE)](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-115543/apsu-game-v20261130-115543-windows-x64.exe)
+# 🪟 [⬇️ CLIQUE AQUI PARA BAIXAR O INSTALADOR WINDOWS (.EXE)](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-125355/apsu-game-v20261130-125355-windows-x64.exe)
 
 ### **Instalador Oficial para Windows 10 e Windows 11 (64-bit)**
 > ⚡ **Pronto para jogar (À prova de erros):** não requer instalação de Java nem configuração de variáveis de ambiente.  
@@ -21,11 +21,11 @@
 
 | Plataforma | Pacote / Formato | Tamanho | Requer Java? | Link de Download Direto |
 |---|---|---|---|---|
-| 🪟 **Windows 10 / 11 (64-bit)** | **`.exe` (Instalador Nativo)** | ~417 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .EXE Windows (Recomendado)](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-115543/apsu-game-v20261130-115543-windows-x64.exe)** |
-| 🐧 **Linux (Ubuntu / Debian x64)** | **`.deb` (Pacote Debian)** | ~421 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DEB Linux](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-115543/apsu-game-v20261130-115543-linux-x64.deb)** |
-| 🍎 **macOS Apple Silicon (M1–M4)** | **`.dmg` (Imagem de Disco)** | ~449 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DMG Apple Silicon](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-115543/apsu-game-v20261130-115543-macos-arm64.dmg)** |
-| 🍎 **macOS Intel (x64)** | **`.dmg` (Imagem de Disco)** | ~451 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DMG macOS Intel](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-115543/apsu-game-v20261130-115543-macos-x64.dmg)** |
-| ☕ **Multiplataforma (Qualquer OS)** | **`.jar` (Executável Java)** | ~18 MB | ✅ Sim (Java 21 LTS) | **[👉 Baixar .JAR Multiplataforma](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-115543/apsu-game-v20261130-115543-windows-x64.jar)** |
+| 🪟 **Windows 10 / 11 (64-bit)** | **`.exe` (Instalador Nativo)** | ~417 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .EXE Windows (Recomendado)](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-125355/apsu-game-v20261130-125355-windows-x64.exe)** |
+| 🐧 **Linux (Ubuntu / Debian x64)** | **`.deb` (Pacote Debian)** | ~421 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DEB Linux](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-125355/apsu-game-v20261130-125355-linux-x64.deb)** |
+| 🍎 **macOS Apple Silicon (M1–M4)** | **`.dmg` (Imagem de Disco)** | ~449 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DMG Apple Silicon](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-125355/apsu-game-v20261130-125355-macos-arm64.dmg)** |
+| 🍎 **macOS Intel (x64)** | **`.dmg` (Imagem de Disco)** | ~451 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DMG macOS Intel](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-125355/apsu-game-v20261130-125355-macos-x64.dmg)** |
+| ☕ **Multiplataforma (Qualquer OS)** | **`.jar` (Executável Java)** | ~18 MB | ✅ Sim (Java 21 LTS) | **[👉 Baixar .JAR Multiplataforma](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-125355/apsu-game-v20261130-125355-windows-x64.jar)** |
 
 </div>
 
