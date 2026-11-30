@@ -119,7 +119,7 @@ jobs:
           mkdir -p dist/input dist/installers
           cp "$app_jar" dist/input/ApsuGame.jar
           cp "$resource_zip" dist/input/ApsuGame-resources.zip
-          cp "$app_jar" "dist/apsu-game-${RELEASE_TAG}-${PLATFORM}.jar"
+          cp "$app_jar" "dist/apsu-game-${PLATFORM}.jar"
           jpackage --type app-image --input dist/input --main-jar ApsuGame.jar \
             --main-class br.apsu.Launcher --name ApsuGame --app-version "$app_version" \
             --dest dist/app-image
@@ -143,17 +143,17 @@ jobs:
 
           case "$PLATFORM" in
             linux-x64)
-              cp "$resource_zip" "dist/apsu-game-${RELEASE_TAG}-resources.zip"
+              cp "$resource_zip" "dist/apsu-game-resources.zip"
               jpackage --type deb --app-image dist/app-image/ApsuGame \
                 --name apsu-game --app-version "$app_version" --dest dist/installers \
                 --linux-shortcut --description "As Águas de Apsu — aventura submersa"
-              mv dist/installers/*.deb "dist/apsu-game-${RELEASE_TAG}-${PLATFORM}.deb"
+              mv dist/installers/*.deb "dist/apsu-game-${PLATFORM}.deb"
               ;;
             macos-arm64|macos-x64)
               jpackage --type dmg --app-image "$app_image" \
                 --name ApsuGame --app-version "$app_version" --dest dist/installers \
                 --mac-package-name "As Águas de Apsu"
-              mv dist/installers/*.dmg "dist/apsu-game-${RELEASE_TAG}-${PLATFORM}.dmg"
+              mv dist/installers/*.dmg "dist/apsu-game-${PLATFORM}.dmg"
               ;;
             windows-x64)
               iscc_path="$(command -v ISCC.exe || true)"
@@ -169,13 +169,13 @@ jobs:
               fi
               inno_log=target/inno-setup.log
               if ! MSYS_NO_PATHCONV=1 "$iscc_path" "/DAppVersion=$app_version" \
-                "/DOutputName=apsu-game-${RELEASE_TAG}-${PLATFORM}" \
+                "/DOutputName=apsu-game-${PLATFORM}" \
                 release/windows-installer.iss >"$inno_log" 2>&1; then
                 while IFS= read -r line; do echo "::error title=Inno Setup::$line"; done < "$inno_log"
                 exit 1
               fi
-              mv "dist/installers/apsu-game-${RELEASE_TAG}-${PLATFORM}.exe" \
-                "dist/apsu-game-${RELEASE_TAG}-${PLATFORM}.exe"
+              mv "dist/installers/apsu-game-${PLATFORM}.exe" \
+                "dist/apsu-game-${PLATFORM}.exe"
               ;;
           esac
 
@@ -228,7 +228,7 @@ jobs:
           path = Path('dist/jogar.bat')
           path.write_bytes(path.read_text().replace('\r\n', '\n').replace('\n', '\r\n').encode())
           PY
-          base_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}"
+          base_url="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download"
           if [ -f release_notes.md ]; then
             cp release_notes.md dist/release-notes.md
           else
@@ -239,18 +239,18 @@ jobs:
 
           ## Instalação simples
 
-          - **Ubuntu/Debian x64:** baixe [o instalador Linux](${base_url}/apsu-game-${RELEASE_TAG}-linux-x64.deb) e abra o arquivo. Java já vem incluído.
-          - **macOS Apple Silicon:** baixe [o instalador para M1/M2/M3/M4](${base_url}/apsu-game-${RELEASE_TAG}-macos-arm64.dmg), abra e arraste o jogo para Aplicativos.
-          - **macOS Intel:** baixe [o instalador Intel](${base_url}/apsu-game-${RELEASE_TAG}-macos-x64.dmg), abra e arraste o jogo para Aplicativos.
-          - **Windows 10/11:** baixe [o instalador .exe](${base_url}/apsu-game-${RELEASE_TAG}-windows-x64.exe) e siga as etapas. Java já vem incluído.
+          - **Ubuntu/Debian x64:** baixe [o instalador Linux](${base_url}/apsu-game-linux-x64.deb) e abra o arquivo. Java já vem incluído.
+          - **macOS Apple Silicon:** baixe [o instalador para M1/M2/M3/M4](${base_url}/apsu-game-macos-arm64.dmg), abra e arraste o jogo para Aplicativos.
+          - **macOS Intel:** baixe [o instalador Intel](${base_url}/apsu-game-macos-x64.dmg), abra e arraste o jogo para Aplicativos.
+          - **Windows 10/11:** baixe [o instalador .exe](${base_url}/apsu-game-windows-x64.exe) e siga as etapas. Java já vem incluído.
 
           Os instaladores incluem Java 21 e criam atalhos para abrir o jogo.
 
           ## Opção portátil
 
-          JARs: [Linux x64](${base_url}/apsu-game-${RELEASE_TAG}-linux-x64.jar) · [macOS Apple Silicon](${base_url}/apsu-game-${RELEASE_TAG}-macos-arm64.jar) · [macOS Intel](${base_url}/apsu-game-${RELEASE_TAG}-macos-x64.jar) · [Windows x64](${base_url}/apsu-game-${RELEASE_TAG}-windows-x64.jar).
+          JARs: [Linux x64](${base_url}/apsu-game-linux-x64.jar) · [macOS Apple Silicon](${base_url}/apsu-game-macos-arm64.jar) · [macOS Intel](${base_url}/apsu-game-macos-x64.jar) · [Windows x64](${base_url}/apsu-game-windows-x64.jar).
 
-          Baixe também o [pacote comum de recursos](${base_url}/apsu-game-${RELEASE_TAG}-resources.zip) e o [launcher Linux/macOS](${base_url}/jogar.sh) ou [launcher Windows](${base_url}/jogar.bat) e [seu auxiliar PowerShell](${base_url}/jogar-windows.ps1). Deixe tudo na mesma pasta. No Linux/macOS, rode \`bash jogar.sh\`; no Windows, abra \`jogar.bat\`. Se Java 21 não estiver instalado, o launcher baixa uma cópia só para sua conta, sem alterar o sistema. Com GNU Make, use também \`make -f Makefile-Jogar jogar\`.
+          Baixe também o [pacote comum de recursos](${base_url}/apsu-game-resources.zip) e o [launcher Linux/macOS](${base_url}/jogar.sh) ou [launcher Windows](${base_url}/jogar.bat) e [seu auxiliar PowerShell](${base_url}/jogar-windows.ps1). Deixe tudo na mesma pasta. No Linux/macOS, rode \`bash jogar.sh\`; no Windows, abra \`jogar.bat\`. Se Java 21 não estiver instalado, o launcher baixa uma cópia só para sua conta, sem alterar o sistema. Com GNU Make, use também \`make -f Makefile-Jogar jogar\`.
 
           O Makefile, os launchers, o ZIP de código-fonte e seus hashes SHA-512 estão entre os arquivos desta release.
 
@@ -269,19 +269,20 @@ jobs:
           notes = re.sub(r'v\d{8}-\d{6}', tag, notes)
           notes = re.sub(
               r'https://github\.com/[^/\s)]+/[^/\s)]+/releases/download/[^/\s)]+/',
-              f'https://github.com/{repository}/releases/download/{tag}/',
+              f'https://github.com/{repository}/releases/latest/download/',
               notes,
           )
+          notes = re.sub(r'apsu-game-v\d{8}-\d{6}-', 'apsu-game-', notes)
           required = [
-              f'https://github.com/{repository}/releases/download/{tag}/apsu-game-{tag}-windows-x64.exe',
-              f'https://github.com/{repository}/releases/download/{tag}/apsu-game-{tag}-linux-x64.deb',
-              f'https://github.com/{repository}/releases/download/{tag}/apsu-game-{tag}-macos-arm64.dmg',
-              f'https://github.com/{repository}/releases/download/{tag}/apsu-game-{tag}-macos-x64.dmg',
+              f'https://github.com/{repository}/releases/latest/download/apsu-game-windows-x64.exe',
+              f'https://github.com/{repository}/releases/latest/download/apsu-game-linux-x64.deb',
+              f'https://github.com/{repository}/releases/latest/download/apsu-game-macos-arm64.dmg',
+              f'https://github.com/{repository}/releases/latest/download/apsu-game-macos-x64.dmg',
           ]
           missing = [url for url in required if url not in notes]
           if missing:
               raise SystemExit('Links de instaladores ausentes nas notas: ' + ', '.join(missing))
-          if re.search(r'v\d{8}-\d{6}', notes):
+          if any(found != tag for found in re.findall(r'v\d{8}-\d{6}', notes)):
               raise SystemExit('As notas ainda têm referências a outra versão.')
           notes_path.write_text(notes)
           PY
@@ -296,7 +297,7 @@ jobs:
             gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' |
               while IFS= read -r old_asset; do
                 case "$old_asset" in
-                  apsu-game-1.0.0-jar-with-dependencies.jar|apsu-game-1.0.0-jar-with-dependencies.jar.sha256|apsu-game-v*-jar-with-dependencies.jar|apsu-game-v*-jar-with-dependencies.jar.sha256)
+                  apsu-game-1.0.0-jar-with-dependencies.jar|apsu-game-1.0.0-jar-with-dependencies.jar.sha256|apsu-game-v*-*|apsu-game-v*-*.sha256)
                     gh release delete-asset "$RELEASE_TAG" "$old_asset" --yes
                     ;;
                 esac
@@ -310,15 +311,15 @@ jobs:
           fi
 
           required_assets=(
-            "apsu-game-${RELEASE_TAG}-windows-x64.exe"
-            "apsu-game-${RELEASE_TAG}-linux-x64.deb"
-            "apsu-game-${RELEASE_TAG}-macos-arm64.dmg"
-            "apsu-game-${RELEASE_TAG}-macos-x64.dmg"
-            "apsu-game-${RELEASE_TAG}-windows-x64.jar"
-            "apsu-game-${RELEASE_TAG}-linux-x64.jar"
-            "apsu-game-${RELEASE_TAG}-macos-arm64.jar"
-            "apsu-game-${RELEASE_TAG}-macos-x64.jar"
-            "apsu-game-${RELEASE_TAG}-resources.zip"
+            "apsu-game-windows-x64.exe"
+            "apsu-game-linux-x64.deb"
+            "apsu-game-macos-arm64.dmg"
+            "apsu-game-macos-x64.dmg"
+            "apsu-game-windows-x64.jar"
+            "apsu-game-linux-x64.jar"
+            "apsu-game-macos-arm64.jar"
+            "apsu-game-macos-x64.jar"
+            "apsu-game-resources.zip"
           )
           published_assets="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')"
           for required_asset in "${required_assets[@]}"; do
