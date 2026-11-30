@@ -1,4 +1,4 @@
-# As Águas de Apsu — v20261125-213629
+# As Águas de Apsu — v20261130-141224
 
 > Jogo de ação e aventura subaquática 2.5D retro arcade — Mitologia Suméria, Java 21 LTS + JavaFX.
 
@@ -8,9 +8,9 @@
 
 <div align="center">
 
-# 🪟 [⬇️ CLIQUE AQUI PARA BAIXAR O INSTALADOR WINDOWS (.EXE)](https://github.com/passosdomingues/apsu-game/releases/download/v20261125-213629/apsu-game-v20261125-213629-windows-x64.exe)
+# 🪟 [⬇️ CLIQUE AQUI PARA BAIXAR O INSTALADOR WINDOWS (.EXE)](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-141224/apsu-game-v20261130-141224-windows-x64.exe)
 
-### **Arquivo:** `apsu-game-v20261125-213629-windows-x64.exe` (396.96 MB)
+### **Arquivo:** `apsu-game-v20261130-141224-windows-x64.exe` (418.99 MB)
 ### **Compatibilidade:** Windows 10 e Windows 11 (64-bit)
 ### ⚡ **ZERO CONFIGURAÇÃO:** O Java 21 LTS e os módulos JavaFX vêm 100% embutidos. Basta baixar, dar dois cliques e jogar!
 
@@ -18,15 +18,15 @@
 
 ---
 
-## 📥 Downloads Multiplataforma (Versão Oficial v20261125-213629)
+## 📥 Downloads Multiplataforma (Versão Oficial v20261130-141224)
 
 | Plataforma | Pacote / Formato | Tamanho | Requer Java? | Link de Download Direto |
 |---|---|---|---|---|
-| 🪟 **Windows 10 / 11 (64-bit)** | **`.exe` (Instalador Nativo)** | ~396 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .EXE Windows](https://github.com/passosdomingues/apsu-game/releases/download/v20261125-213629/apsu-game-v20261125-213629-windows-x64.exe)** |
-| 🐧 **Linux (Ubuntu / Debian / Mint)** | **`.deb` (Pacote Debian)** | ~400 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DEB Linux](https://github.com/passosdomingues/apsu-game/releases/download/v20261125-213629/apsu-game-v20261125-213629-linux-x64.deb)** |
-| 🍎 **macOS Apple Silicon (M1/M2/M3/M4)** | **`.dmg` (Disk Image)** | ~426 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DMG macOS ARM64](https://github.com/passosdomingues/apsu-game/releases/download/v20261125-213629/apsu-game-v20261125-213629-macos-arm64.dmg)** |
-| 🍎 **macOS Intel (x64)** | **`.dmg` (Disk Image)** | ~429 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DMG macOS Intel](https://github.com/passosdomingues/apsu-game/releases/download/v20261125-213629/apsu-game-v20261125-213629-macos-x64.dmg)** |
-| ☕ **Multiplataforma (JAR Leve)** | **`.jar` (Executável Java)** | ~16 MB | ✅ Sim (Java 21 LTS) | **[👉 Baixar .JAR Multiplataforma](https://github.com/passosdomingues/apsu-game/releases/download/v20261125-213629/apsu-game-v20261125-213629-windows-x64.jar)** |
+| 🪟 **Windows 10 / 11 (64-bit)** | **`.exe` (Instalador Nativo)** | ~419 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .EXE Windows](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-141224/apsu-game-v20261130-141224-windows-x64.exe)** |
+| 🐧 **Linux (Ubuntu / Debian / Mint)** | **`.deb` (Pacote Debian)** | ~422 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DEB Linux](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-141224/apsu-game-v20261130-141224-linux-x64.deb)** |
+| 🍎 **macOS Apple Silicon (M1/M2/M3/M4)** | **`.dmg` (Disk Image)** | ~450 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DMG macOS ARM64](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-141224/apsu-game-v20261130-141224-macos-arm64.dmg)** |
+| 🍎 **macOS Intel (x64)** | **`.dmg` (Disk Image)** | ~452 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DMG macOS Intel](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-141224/apsu-game-v20261130-141224-macos-x64.dmg)** |
+| ☕ **Multiplataforma (JAR Leve)** | **`.jar` (Executável Java)** | ~17.5 MB | ✅ Sim (Java 21 LTS) | **[👉 Baixar .JAR Multiplataforma](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-141224/apsu-game-v20261130-141224-windows-x64.jar)** |
 
 ---
 
@@ -63,14 +63,14 @@
 ## 🚀 Como Executar
 
 ### 🪟 Windows (.exe)
-1. Baixe o instalador [`apsu-game-v20261125-213629-windows-x64.exe`](https://github.com/passosdomingues/apsu-game/releases/download/v20261125-213629/apsu-game-v20261125-213629-windows-x64.exe).
+1. Baixe o instalador [`apsu-game-v20261130-141224-windows-x64.exe`](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-141224/apsu-game-v20261130-141224-windows-x64.exe).
 2. Dê dois cliques no instalador e siga o assistente.
 3. Inicie o jogo pelo atalho no Menu Iniciar ou na Área de Trabalho: **As Águas de Apsu**.
 *(Se o Windows Defender SmartScreen exibir um aviso preventivo, clique em "Mais informações" → "Executar assim mesmo".)*
 
 ### 🐧 Linux (.deb)
 ```bash
-sudo dpkg -i apsu-game-v20261125-213629-linux-x64.deb
+sudo dpkg -i apsu-game-v20261130-141224-linux-x64.deb
 apsu-game
 ```
 
@@ -97,6 +97,6 @@ apsu-game
 
 Cada arquivo possui hash SHA-256 disponível para conferência:
 ```bash
-sha256sum -c apsu-game-v20261125-213629-windows-x64.exe.sha256
-sha256sum -c apsu-game-v20261125-213629-linux-x64.deb.sha256
+sha256sum -c apsu-game-v20261130-141224-windows-x64.exe.sha256
+sha256sum -c apsu-game-v20261130-141224-linux-x64.deb.sha256
 ```
