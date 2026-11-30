@@ -544,6 +544,10 @@ public class PhaseInspectionCaptureTest {
     /** Waits for the async OBJ loader to put every expected enemy node in the 3D SubScene. */
     private void awaitEnemyModels(GameContext context, RenderEngine renderer,
                                   GraphicsContext gc, GraphicsContext uiGc) throws Exception {
+        if (!renderer.getAdaptiveRenderController().isEnemyIn3D()) {
+            renderer.render(gc, uiGc, context, W, H);
+            return;
+        }
         double[] expectedCenters = context.getEnemies().stream()
             .mapToDouble(enemy -> context.getCamera().toScreenX(enemy.getWorldX())
                 + enemy.getType().getWidth() / 2.0)

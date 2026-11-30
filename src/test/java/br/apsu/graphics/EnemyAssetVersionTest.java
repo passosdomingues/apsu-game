@@ -12,15 +12,19 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class EnemyAssetVersionTest {
     @Test
-    void fishAndEelUseOnlyTheCurrentMeshyAssets() {
+    void phaseOneEnemiesUseCurrentModelsAndFallbackSprites() {
         assertFalse(Files.exists(Path.of("tools/legacy")), "Assets substituídos não devem permanecer arquivados no repositório");
         assertCurrentAsset(EnemyType.PEIXE, "peixe_sombrio_meshy");
         assertCurrentAsset(EnemyType.ENGUIA, "enguia_abissal_meshy");
+        assertCurrentAsset(EnemyType.MEDUSA, "04_inimigo_medusa_eletrica");
+        assertCurrentAsset(EnemyType.CARANGUEJO, "04_inimigo_caranguejo_blindado");
 
         assertNull(getClass().getResource("/models/characters/04_peixe_sombrio_inimigo/04_peixe_sombrio_inimigo.obj"));
         assertNull(getClass().getResource("/models/characters/04_inimigo_enguia_abissal/04_inimigo_enguia_abissal.obj"));
         assertNull(getClass().getResource("/sprites/inimigos/04_peixe_sombrio_inimigo.png"));
         assertNull(getClass().getResource("/sprites/inimigos/04_inimigo_enguia_abissal.png"));
+        assertNull(getClass().getResource("/" + EnemyType.MEDUSA.getAnimDir() + "/frame_001.png"));
+        assertNull(getClass().getResource("/" + EnemyType.CARANGUEJO.getAnimDir() + "/frame_001.png"));
     }
 
     private void assertCurrentAsset(EnemyType type, String assetName) {

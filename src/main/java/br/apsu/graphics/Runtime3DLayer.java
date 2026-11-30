@@ -366,6 +366,9 @@ public final class Runtime3DLayer {
         camera.setTranslateY(VIEW_H / 2);
         camera.setTranslateZ(-1433);
         view.setCamera(camera);
+        // Fase 1 enemies can fire lava on hard difficulty; have the shared model ready
+        // before the first projectile instead of showing a temporary primitive.
+        requestModel(ProjectileVisualAssets.LAVA_MODEL);
     }
 
     public Node view() { return view; }
@@ -424,10 +427,6 @@ public final class Runtime3DLayer {
         } else if (context.getCurrentPhase() != 2) {
             p2ModelsRequested = false;
         }
-        if (context.getCurrentPhase() == 4 || context.getCurrentPhase() == 5) {
-            requestModel("scenery/bola_de_lava_3d");
-        }
-
         // Personagens, inimigos e props usam malhas Blender na camada 3D.
         double alpha = context.getRenderAlpha();
         int enemyIndex = 0;
@@ -603,18 +602,22 @@ public final class Runtime3DLayer {
                     } else if (p.getType() == br.apsu.model.environment.Projectile.Type.ENEMY_MALIGN) {
                         // APSU-A01: Malha 3D bola_de_lava_3d com rotação contínua e brilho ígneo
                         String mId = "enemy-malign-" + (malignIdx++);
-                        Actor lavaBall = actor(mId, "scenery/bola_de_lava_3d", 42, 42);
+                        Actor lavaBall = actor(mId, ProjectileVisualAssets.LAVA_MODEL,
+                            ProjectileVisualAssets.ENEMY_LAVA_SIZE, ProjectileVisualAssets.ENEMY_LAVA_SIZE);
                         if (lavaBall != null) {
-                            lavaBall.bodyMotion.setAngle(timeSeconds * 75.0);
-                            place(lavaBall, screenX, py, 0.35, timeSeconds, timeSeconds * 60.0);
+                            lavaBall.bodyMotion.setAngle(timeSeconds * ProjectileVisualAssets.LAVA_ROTATION_RATE);
+                            place(lavaBall, screenX, py, 0.35, timeSeconds,
+                                timeSeconds * ProjectileVisualAssets.LAVA_ROLL_RATE);
                         }
                     } else if (p.getType() == br.apsu.model.environment.Projectile.Type.BOSS_BULLET) {
                         // APSU-B18A: Boss Kullullû (P5) dispara projéteis com a malha 3D bola_de_lava_3d
                         String bbId = "boss-bullet-" + (bossBulletIdx++);
-                        Actor bossLava = actor(bbId, "scenery/bola_de_lava_3d", 54, 54);
+                        Actor bossLava = actor(bbId, ProjectileVisualAssets.LAVA_MODEL,
+                            ProjectileVisualAssets.BOSS_LAVA_SIZE, ProjectileVisualAssets.BOSS_LAVA_SIZE);
                         if (bossLava != null) {
-                            bossLava.bodyMotion.setAngle(timeSeconds * 90.0);
-                            place(bossLava, screenX, py, 0.45, timeSeconds, timeSeconds * 80.0);
+                            bossLava.bodyMotion.setAngle(timeSeconds * ProjectileVisualAssets.LAVA_ROTATION_RATE);
+                            place(bossLava, screenX, py, 0.45, timeSeconds,
+                                timeSeconds * ProjectileVisualAssets.LAVA_ROLL_RATE);
                         }
                     }
                 }

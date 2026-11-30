@@ -59,14 +59,6 @@ public class RenderEngine implements GameRenderer {
     private static final Color HERO_BUBBLE_STROKE = Color.rgb(0, 200, 255, 0.7);
     private static final Color HERO_BUBBLE_HIGHLIGHT = Color.rgb(255, 255, 255, 0.5);
     private static final Color HERO_BUBBLE_TRAIL = Color.rgb(150, 225, 245, 0.35);
-    private static final Color ENEMY_BULLET_FILL = Color.web("#ff2a4b");
-    private static final Color ENEMY_BULLET_HALO = Color.rgb(255, 80, 80, 0.4);
-    // Projéteis de Lava (APSU-B18A: Inimigos e Boss Kullullû)
-    private static final Color LAVA_AURA = Color.rgb(255, 60, 0, 0.35);
-    private static final Color LAVA_OUTER = Color.rgb(230, 45, 10, 0.95);
-    private static final Color LAVA_CORE = Color.rgb(255, 215, 80, 1.0);
-    private static final Color LAVA_HOTSPOT = Color.rgb(255, 255, 230, 0.95);
-    private static final Color LAVA_TRAIL = Color.rgb(255, 120, 20, 0.45);
     private static final LinearGradient SEAFLOOR_GRADIENT = new LinearGradient(0, 730, 0, 768,
         false, CycleMethod.NO_CYCLE,
         new Stop(0, Color.rgb(10, 45, 22, 0)), new Stop(1, Color.rgb(10, 45, 22, 0.95)));
@@ -787,33 +779,10 @@ public class RenderEngine implements GameRenderer {
                 gc.strokeOval(screenX - 8, screenY - 8, 16, 16);
                 gc.setFill(HERO_BUBBLE_HIGHLIGHT);
                 gc.fillOval(screenX - 5, screenY - 5, 5, 5); // highlight
-            } else if (p.getType() == Projectile.Type.BOSS_BULLET) {
-                // APSU-B18A: Projétil vulcânico do Boss Kullullû (esfera colossal de lava incandescente)
-                double direction = Math.signum(p.getVx());
-                gc.setFill(LAVA_TRAIL);
-                gc.fillOval(screenX - direction * 16 - 5, screenY + 2, 10, 10);
-                gc.fillOval(screenX - direction * 30 - 3, screenY - 4, 6, 6);
-                gc.setFill(LAVA_AURA);
-                gc.fillOval(screenX - 18, screenY - 18, 36, 36);
-                gc.setFill(LAVA_OUTER);
-                gc.fillOval(screenX - 12, screenY - 12, 24, 24);
-                gc.setFill(LAVA_CORE);
-                gc.fillOval(screenX - 7, screenY - 7, 14, 14);
-                gc.setFill(LAVA_HOTSPOT);
-                gc.fillOval(screenX - 3, screenY - 3, 6, 6);
             } else {
-                // ENEMY_MALIGN: Projétil de lava incandescente dos inimigos
-                double direction = Math.signum(p.getVx());
-                gc.setFill(LAVA_TRAIL);
-                gc.fillOval(screenX - direction * 12 - 2, screenY + 2, 5, 5);
-                gc.setFill(ENEMY_BULLET_HALO);
-                gc.fillOval(screenX - 11, screenY - 11, 22, 22);
-                gc.setFill(LAVA_OUTER);
-                gc.fillOval(screenX - 8, screenY - 8, 16, 16);
-                gc.setFill(LAVA_CORE);
-                gc.fillOval(screenX - 4, screenY - 4, 8, 8);
-                gc.setFill(LAVA_HOTSPOT);
-                gc.fillOval(screenX - 2, screenY - 2, 4, 4);
+                double size = p.getType() == Projectile.Type.BOSS_BULLET
+                    ? ProjectileVisualAssets.BOSS_LAVA_SIZE : ProjectileVisualAssets.ENEMY_LAVA_SIZE;
+                ProjectileVisualAssets.drawLava(gc, p, screenX, screenY, size);
             }
         }
     }
