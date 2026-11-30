@@ -1,9 +1,12 @@
-# As Águas de Apsu — v20261130-155134
+# As Águas de Apsu — v20261130-171720
 
 > Jogo de ação e aventura subaquática 2.5D retro arcade — Mitologia Suméria, Java 21 LTS + JavaFX.
 
 ## Destaques desta versão
 
+- `make` agora recompila o projeto antes de abrir o jogo e usa a versão do Maven nos pacotes.
+- A morte de Adapa tem movimento estável, sem tremor de cauda nem partículas piscando ao acaso.
+- Colidir com inimigos comuns causa dano ao herói, mas não derrota o inimigo sem um ataque.
 - Orientação e animações de nado, alerta, ataque, dano e morte aprimoradas nos inimigos.
 - No modo difícil, inimigos perseguem Adapa e telegrafam o disparo de bolhas de lava.
 - Hitboxes de contato revisadas para os sete tipos de inimigo e para o boss.
@@ -25,7 +28,7 @@
 
 ---
 
-## 📥 Downloads Multiplataforma (Versão Oficial v20261130-155134)
+## 📥 Downloads Multiplataforma (Versão Oficial v20261130-171720)
 
 | Plataforma | Pacote / Formato | Tamanho | Requer Java? | Link de Download Direto |
 |---|---|---|---|---|
