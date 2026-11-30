@@ -189,10 +189,13 @@ public final class Runtime3DLayer {
             double swimRate = 1.8 + 2.8 * stroke;
             swimPhase += swimRate * delta;
             if (tailMesh != null) {
+                if (dying) {
+                    // Freeze the tail as death begins so the pose does not keep swimming.
+                    tailMesh.getPoints().setAll(tailRestPoints);
+                } else {
                 // Keep phase continuous while speed changes. Multiplying absolute
                 // time by a changing rate caused visible frequency jumps on release.
                 float amplitude = (float) ((2.5 + 29.0 * stroke) / meshScale
-                    * (dying ? Math.max(0, 1.0 - deathProgress) : 1.0)
                     * (1.0 + Math.max(0, thrust) * 0.12));
                 System.arraycopy(tailRestPoints, 0, tailWorkingPoints, 0, tailRestPoints.length);
                 for (int point = 0; point < tailWeights.length; point++) {
@@ -208,11 +211,12 @@ public final class Runtime3DLayer {
                         + (float) (Math.cos(phase) * amplitude * 0.28 * bend);
                 }
                 tailMesh.getPoints().setAll(tailWorkingPoints);
+                }
             }
             if (trident != null && tridentArc != null) {
-                tridentArc.setAngle(thrust * -52.0 * facing);
-                trident.setTranslateX(thrust * 44.0 * facing / meshScale);
-                trident.setTranslateY(thrust * -10.0 / meshScale);
+                tridentArc.setAngle(dying ? 0.0 : thrust * -52.0 * facing);
+                trident.setTranslateX(dying ? 0.0 : thrust * 44.0 * facing / meshScale);
+                trident.setTranslateY(dying ? 0.0 : thrust * -10.0 / meshScale);
             }
         }
 
@@ -516,8 +520,9 @@ public final class Runtime3DLayer {
             }
             if (dying) {
                 swimActor.node.setOpacity(1.0);
+                swimActor.bodyMotion.setAngle(18.0 * smoothStep(deathProgress));
                 place(swimActor, heroX, heroY,
-                    hero.getInterpolatedX(alpha) / 4000.0, timeSeconds, facingYaw, deathProgress * 80.0 * facingSign);
+                    hero.getInterpolatedX(alpha) / 4000.0, timeSeconds, facingYaw, deathProgress * 18.0 * facingSign);
             } else {
                 double attackLunge = thrust * 34.0 * facingSign;
                 double swimStrength = swimActor.heroRigMotion != null

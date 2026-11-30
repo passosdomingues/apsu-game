@@ -167,7 +167,12 @@ public class PhaseInspectionCaptureTest {
                 advance(context, renderer, gc, uiGc, 1);
                 saveNode(root, canvas, "hero_dano.png");
                 context.getHero().startDying();
-                advance(context, renderer, gc, uiGc, 30);
+                if (Boolean.getBoolean("apsu.captureSequence")) {
+                    captureFrames(context, renderer, gc, uiGc, root, canvas,
+                        OUT_DIR.resolve("heroi-morte-frame-a-frame"), 0, 84);
+                } else {
+                    advance(context, renderer, gc, uiGc, 30);
+                }
                 saveNode(root, canvas, "hero_morte.png");
                 context.getHero().resetDying();
 

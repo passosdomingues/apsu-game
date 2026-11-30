@@ -182,7 +182,7 @@ public class GameContextIntegrationTest {
     }
 
     @Test
-    @DisplayName("Colisão de contato com inimigo reduz a vida mesmo sem bolha ativa")
+    @DisplayName("Colisão de contato causa dano ao herói sem derrotar o inimigo")
     void enemyContactDamagesHeroWithoutActiveBubble() {
         context.setDifficulty(Difficulty.MEDIO);
         context.startP1();
@@ -199,8 +199,7 @@ public class GameContextIntegrationTest {
         assertTrue(context.getHero().getHp() < hpBefore,
             "O índice de colisão deve ser atualizado mesmo quando o jogador não dispara");
         assertTrue(context.getHero().isInvulnerable());
-        assertFalse(contact.isAlive(), "O contato deve afastar o inimigo que atingiu o herói");
-        assertTrue(contact.isDying(), "O inimigo derrotado por contato deve tocar a animação de morte");
+        assertTrue(contact.isAlive(), "Contato não é um ataque: o inimigo permanece vivo até receber bolhas");
     }
 
     @Test
@@ -263,8 +262,7 @@ public class GameContextIntegrationTest {
         if (shouldOverlap) {
             assertTrue(context.getHero().getHp() < hpBefore, type + " deve causar dano no contato pela borda corporal");
             assertTrue(context.getHero().isInvulnerable());
-            assertEquals(type == EnemyType.LEVIATA, enemy.isAlive(),
-                "Só o Leviatã permanece vivo após contato com o herói");
+            assertTrue(enemy.isAlive(), "Contato não deve derrotar " + type);
         } else {
             assertEquals(hpBefore, context.getHero().getHp(), 0.001,
                 type + " não deve causar dano quando há uma pequena separação do corpo");
@@ -621,6 +619,8 @@ public class GameContextIntegrationTest {
 
         // Pula com tecla ESPAÇO
         context.onKey(KeyCode.SPACE);
+        // O inimigo só foi criado como fixture de colisão durante a cutscene.
+        context.getEnemies().remove(enemy);
 
         // Processa o retorno da câmera (PAN_BACK concluído)
         for (int i = 30; i < 60; i++) {

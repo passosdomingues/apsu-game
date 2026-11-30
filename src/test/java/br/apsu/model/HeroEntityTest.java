@@ -113,6 +113,24 @@ public class HeroEntityTest {
     }
 
     @Test
+    @DisplayName("Animação de morte usa tempo decorrido e mantém deslocamento estável")
+    void deathAnimationUsesElapsedTime() {
+        HeroEntity oneStep = new HeroEntity(HeroType.GUARDIAO, 5.0);
+        HeroEntity twoSteps = new HeroEntity(HeroType.GUARDIAO, 5.0);
+        oneStep.startDying();
+        twoSteps.startDying();
+
+        oneStep.updateDeath(1.0 / 30.0);
+        twoSteps.updateDeath(1.0 / 60.0);
+        twoSteps.updateDeath(1.0 / 60.0);
+
+        assertEquals(72.0 / 30.0, oneStep.getY() - 300.0, 1e-9);
+        assertEquals(oneStep.getY(), twoSteps.getY(), 1e-9,
+            "A queda em 1/30 s deve coincidir com dois subpassos de 1/60 s");
+        assertEquals(oneStep.getDeathProgress(), twoSteps.getDeathProgress(), 1e-9);
+    }
+
+    @Test
     @DisplayName("Cura de vida respeitando o limite maxHP")
     void testHealing() {
         hero.applyDamage(2.0, 1000L);

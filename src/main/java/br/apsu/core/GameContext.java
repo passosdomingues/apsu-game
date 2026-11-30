@@ -708,10 +708,6 @@ public class GameContext {
 
         if (hero.isDying()) {
             hero.updateDeath(1.0 / 60.0);
-            if (Math.random() < 0.25) {
-                double screenX = (state == State.P5) ? hero.getX() : camera.toScreenX(hero.getX());
-                particleSystem.addBurst(screenX + HeroEntity.HW / 2, hero.getY() + HeroEntity.HH / 2, Color.CYAN);
-            }
             if (hero.getDeathProgress() >= 1.0) {
                 hero.resetDying();
                 state = State.OVER;
@@ -1414,8 +1410,7 @@ public class GameContext {
                     }
                     return;
                 }
-                e.takeDamage(e.getHp());
-                adaptiveDifficulty.recordEnemyDefeated();
+                // Contact damages the hero; defeating the enemy requires an attack.
                 double direction = hero.getX() + HeroEntity.HW / 2 < e.getWorldX() + e.getType().getWidth() / 2 ? -1 : 1;
                 hurtHero(difficulty.getCollisionDamage() * 0.60, direction * 4.0, -2.5, Color.RED, 6);
                 if (hero.getHp() <= 0) {
