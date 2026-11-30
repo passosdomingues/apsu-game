@@ -35,6 +35,22 @@ class Runtime3DLayerTest {
     }
 
     @Test
+    @DisplayName("Viewport renderiza apenas interseções visíveis e pré-carrega fora da cena")
+    void viewportCullsInvisibleActorsButKeepsASeparatePreloadBand() {
+        assertTrue(Runtime3DLayer.insideViewport(20, 384, 40, 40),
+            "Um modelo que toca a borda esquerda continua visível");
+        assertFalse(Runtime3DLayer.insideViewport(-20.1, 384, 40, 40),
+            "Um modelo completamente fora da tela não deve ser renderizado");
+        assertTrue(Runtime3DLayer.insideViewport(683, -20, 40, 40),
+            "Um modelo que toca a borda superior continua visível");
+        assertFalse(Runtime3DLayer.insideViewport(683, -20.1, 40, 40),
+            "Um modelo completamente acima da tela não deve ser renderizado");
+        assertTrue(Runtime3DLayer.insidePreloadViewport(-200, 384, 40, 40),
+            "A faixa de pré-carregamento prepara modelos sem desenhá-los fora da tela");
+        assertFalse(Runtime3DLayer.insideViewport(-200, 384, 40, 40));
+    }
+
+    @Test
     @DisplayName("Estocada tem recuo, avanço e retorno sem trocar de malha")
     void attackThrustHasWindupStrikeAndRecovery() {
         assertEquals(0.0, Runtime3DLayer.attackThrustAmount(0.0), 0.001);

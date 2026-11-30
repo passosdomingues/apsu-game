@@ -83,6 +83,7 @@ public final class Runtime3DLayer {
         EnemyMeshMotion enemyMeshMotion;
         boolean enemyFacingInitialized;
         boolean enemyIsRightOfHero;
+        boolean enemyHasDetectedHero;
         boolean usedThisFrame;
         Actor(String modelName, Group node, double targetWidth, double targetHeight, Color tint) {
             this.modelName = modelName;
@@ -436,21 +437,29 @@ public final class Runtime3DLayer {
                 if (!enemy.isAlive() && !enemy.isDying()) continue;
                 EnemyType type = enemy.getType();
                 double screenX = context.getCamera().toScreenX(enemy.getWorldX(), alpha) + type.getWidth() / 2.0;
-                if (!insideViewport(screenX, type.getWidth())) continue;
                 String enemyModel = modelName(type.getStaticSprite());
+                double renderWidth = type.getWidth() * 2.0;
+                double renderHeight = type.getHeight() * 2.0;
+                double enemyScreenY = enemy.getCurrentY() + type.getHeight() / 2.0;
+                if (!insideViewport(screenX, enemyScreenY, renderWidth, renderHeight)) {
+                    if (insidePreloadViewport(screenX, enemyScreenY, renderWidth, renderHeight)) {
+                        requestModel(enemyModel);
+                    }
+                    continue;
+                }
                 Actor enemyActor = actor(id < ENEMY_IDS.length ? ENEMY_IDS[id] : "enemy-" + id,
-                    enemyModel, type.getWidth() * 2.0, type.getHeight() * 2.0);
+                    enemyModel, renderWidth, renderHeight);
                 if (enemyActor != null) {
                     double heroWorldX = context.getHero().getInterpolatedX(alpha) + HeroEntity.HW / 2.0;
-                    double dxToHero = heroWorldX - (enemy.getWorldX() + type.getWidth() / 2.0);
+                    double enemyWorldX = enemy.getWorldX() + type.getWidth() / 2.0;
                     if (!enemyActor.enemyFacingInitialized) {
-                        enemyActor.enemyIsRightOfHero = dxToHero < 0;
+                        enemyActor.enemyIsRightOfHero = heroWorldX < enemyWorldX;
                         enemyActor.enemyFacingInitialized = true;
-                    } else if (dxToHero < -36) {
-                        enemyActor.enemyIsRightOfHero = true;
-                    } else if (dxToHero > 36) {
-                        enemyActor.enemyIsRightOfHero = false;
                     }
+                    enemyActor.enemyHasDetectedHero |= enemy.isAggro();
+                    enemyActor.enemyIsRightOfHero = EnemyFacing.enemyIsRightOfHero(
+                        enemyWorldX, heroWorldX, enemyActor.enemyIsRightOfHero,
+                        enemyActor.enemyHasDetectedHero);
                     double enemyYaw = EnemyFacing.yawTowardHero(type, enemyActor.enemyIsRightOfHero);
                     double towardHero = enemyActor.enemyIsRightOfHero ? -1.0 : 1.0;
                     double swimPhase = timeSeconds * (enemy.isAggro() ? 4.8 : 2.7) + enemy.getWorldX() * 0.012;
@@ -545,13 +554,17 @@ public final class Runtime3DLayer {
         int guardianIndex = 0;
         for (GuardianEntity guardian : context.getGuardians()) {
             double screenX = context.getCamera().toScreenX(guardian.getWorldX(), alpha) + GuardianEntity.GW / 2.0;
-            if (!insideViewport(screenX, GuardianEntity.GW)) { guardianIndex++; continue; }
             String model = modelName(guardian.getSpritePath());
             int id = guardianIndex++;
             int type = guardian.getType();
             // Escala caprichada para os Enkis como guardiões no lugar dos antigos
             double targetWidth = 160 * guardian.getScaleEnki();
             double targetHeight = 280 * guardian.getScaleEnki();
+            double screenY = guardian.getWorldY() + GuardianEntity.GH / 2.0;
+            if (!insideViewport(screenX, screenY, targetWidth, targetHeight)) {
+                if (insidePreloadViewport(screenX, screenY, targetWidth, targetHeight)) requestModel(model);
+                continue;
+            }
             Actor npc = actor(id < GUARDIAN_IDS.length ? GUARDIAN_IDS[id] : "guardian-" + id,
                 model, targetWidth, targetHeight);
             if (npc != null) {
@@ -567,17 +580,19 @@ public final class Runtime3DLayer {
         br.apsu.model.environment.SacredTabletEntity tablet = context.getSacredTablet();
         if (tablet != null && tablet.isRevealed()) {
             double screenTabX = context.getCamera().toScreenX(tablet.getWorldX());
+            double screenTabY = tablet.getWorldY() + Math.sin(timeSeconds * 3.5) * 8.0;
             // APSU-P17: culling — só renderiza tabuleta 3D se visível na viewport
-            if (insideViewport(screenTabX, 85)) {
-                double screenTabY = tablet.getWorldY() + Math.sin(timeSeconds * 3.5) * 8.0;
-                String model = (tablet.getPhase() % 2 == 0)
-                    ? "scenery/tabuleta_sagrada_2_3d"
-                    : "scenery/tabuleta_sagrada_3d";
+            String model = (tablet.getPhase() % 2 == 0)
+                ? "scenery/tabuleta_sagrada_2_3d"
+                : "scenery/tabuleta_sagrada_3d";
+            if (insideViewport(screenTabX, screenTabY, 85, 85)) {
                 Actor tabletActor = actor("sacred-tablet-" + tablet.getPhase(), model, 85, 85);
                 if (tabletActor != null) {
                     tabletActor.bodyMotion.setAngle(timeSeconds * 40.0);
                     place(tabletActor, screenTabX, screenTabY, 0.4 * tablet.getRevealProgress(), timeSeconds, timeSeconds * 25.0);
                 }
+            } else if (insidePreloadViewport(screenTabX, screenTabY, 85, 85)) {
+                requestModel(model);
             }
         }
 
@@ -591,7 +606,12 @@ public final class Runtime3DLayer {
                 double py = p.getInterpolatedY(alpha);
                 double screenX = (state == GameContext.State.P5 || p.isArena())
                     ? px : context.getCamera().toScreenX(px, alpha);
-                if (insideViewport(screenX, 56)) {
+                double projectileSize = switch (p.getType()) {
+                    case HERO_BUBBLE -> 38;
+                    case ENEMY_MALIGN -> ProjectileVisualAssets.ENEMY_LAVA_SIZE;
+                    case BOSS_BULLET -> ProjectileVisualAssets.BOSS_LAVA_SIZE;
+                };
+                if (insideViewport(screenX, py, projectileSize, projectileSize)) {
                     if (p.getType() == br.apsu.model.environment.Projectile.Type.HERO_BUBBLE) {
                         String bId = "hero-bubble-" + (bubbleIdx++);
                         Actor bubble = actor(bId, "scenery/bolha_3d", 38, 38);
@@ -619,6 +639,12 @@ public final class Runtime3DLayer {
                             place(bossLava, screenX, py, 0.45, timeSeconds,
                                 timeSeconds * ProjectileVisualAssets.LAVA_ROLL_RATE);
                         }
+                    }
+                } else if (insidePreloadViewport(screenX, py, projectileSize, projectileSize)) {
+                    if (p.getType() == br.apsu.model.environment.Projectile.Type.HERO_BUBBLE) {
+                        requestModel("scenery/bolha_3d");
+                    } else {
+                        requestModel(ProjectileVisualAssets.LAVA_MODEL);
                     }
                 }
             }
@@ -670,7 +696,6 @@ public final class Runtime3DLayer {
             String model = sceneryModel(element.getType());
             if (model == null) continue;
             double screenX = context.getCamera().toScreenX(element.getWorldX(), alpha);
-            if (screenX < -260 || screenX > VIEW_W + 260) { index++; continue; }
             int elementIndex = index++;
             double propWidth = element.getWidth();
             double propHeight = element.getHeight();
@@ -686,13 +711,23 @@ public final class Runtime3DLayer {
                 propWidth = Math.max(120, element.getWidth());
                 propHeight = Math.max(220, element.getHeight());
             }
+            double renderWidth = Math.max(48, propWidth);
+            double renderHeight = Math.max(48, propHeight);
+            double centerX = screenX + element.getWidth() / 2;
+            double centerY = element.getWorldY() + element.getHeight() / 2;
+            if (!insideViewport(centerX, centerY, renderWidth, renderHeight)) {
+                if (insidePreloadViewport(centerX, centerY, renderWidth, renderHeight)) {
+                    requestModel("scenery/" + model);
+                }
+                continue;
+            }
             String id = elementIndex < SCENERY_IDS.length ? SCENERY_IDS[elementIndex] : "scenery-" + elementIndex;
             Actor prop = actor(id, "scenery/" + model,
-                Math.max(48, propWidth), Math.max(48, propHeight));
+                renderWidth, renderHeight);
             if (prop != null) {
                 prop.bodyMotion.setAngle(roll);
-                place(prop, screenX + element.getWidth() / 2,
-                    element.getWorldY() + element.getHeight() / 2,
+                place(prop, centerX,
+                    centerY,
                     element.getWorldX() / 4000.0, timeSeconds, 0);
             }
         }
@@ -703,34 +738,47 @@ public final class Runtime3DLayer {
             double wreckWorldX = context.getChestWX() - WRECK_RENDER_WIDTH * 0.03;
             double wreckWorldY = context.getChestWY() - WRECK_RENDER_WIDTH * 0.05;
             double wreckX = context.getCamera().toScreenX(wreckWorldX, alpha);
-            if (insideViewport(wreckX, WRECK_RENDER_WIDTH)) {
+            if (insideViewport(wreckX, wreckWorldY, WRECK_RENDER_WIDTH, 360)) {
                 Actor wreck = actor("shipwreck", "scenery/07_navio_naufragado_elemento-cenario", WRECK_RENDER_WIDTH, 360);
                 if (wreck != null) place(wreck, wreckX, wreckWorldY, .20, timeSeconds, 0);
+            } else if (insidePreloadViewport(wreckX, wreckWorldY, WRECK_RENDER_WIDTH, 360)) {
+                requestModel("scenery/07_navio_naufragado_elemento-cenario");
             }
             double chestX = context.getCamera().toScreenX(context.getChestWX(), alpha);
-            if (insideViewport(chestX, 84)) {
+            double chestY = context.getChestWY();
+            if (insideViewport(chestX, chestY, 84, 66)) {
                 Actor chest = actor("chest", "scenery/06_bau_tesouro_elemento-cenario", 84, 66);
                 if (chest != null) place(chest, chestX, context.getChestWY(), .26, timeSeconds, 0);
+            } else if (insidePreloadViewport(chestX, chestY, 84, 66)) {
+                requestModel("scenery/06_bau_tesouro_elemento-cenario");
             }
             if (!context.isChestOpen() && context.getTabletsCollected() < 2) {
                 double tabX = chestX;
                 double tabY = context.getChestWY() - 45 + Math.sin(timeSeconds * 3.5) * 8;
-                Actor chestTab = actor("chest-tablet", "scenery/tabuleta_sagrada_3d", 65, 65);
-                if (chestTab != null) {
-                    chestTab.bodyMotion.setAngle(timeSeconds * 35.0);
-                    place(chestTab, tabX, tabY, .27, timeSeconds, 0);
+                if (insideViewport(tabX, tabY, 65, 65)) {
+                    Actor chestTab = actor("chest-tablet", "scenery/tabuleta_sagrada_3d", 65, 65);
+                    if (chestTab != null) {
+                        chestTab.bodyMotion.setAngle(timeSeconds * 35.0);
+                        place(chestTab, tabX, tabY, .27, timeSeconds, 0);
+                    }
+                } else if (insidePreloadViewport(tabX, tabY, 65, 65)) {
+                    requestModel("scenery/tabuleta_sagrada_3d");
                 }
             }
         }
         // Marco de descida: portal atlante renderizado como objeto 3D circular.
         if (context.getCurrentPhase() >= 1 && context.getCurrentPhase() <= 4) {
             double exitX = context.getCamera().toScreenX(3900, alpha);
-            if (insideViewport(exitX, 260)) {
-                Actor exitMarker = actor("phase-descent", context.getTabletsCollected() >= context.getCurrentPhase() ? "scenery/15_portal_ativado_3d" : "scenery/15_portal_atlantica_3d", 220, 220);
+            String exitModel = context.getTabletsCollected() >= context.getCurrentPhase()
+                ? "scenery/15_portal_ativado_3d" : "scenery/15_portal_atlantica_3d";
+            if (insideViewport(exitX, VIEW_H / 2, 220, 220)) {
+                Actor exitMarker = actor("phase-descent", exitModel, 220, 220);
                 if (exitMarker != null) {
                     exitMarker.bodyMotion.setAngle(timeSeconds * 30.0);
                     place(exitMarker, exitX, VIEW_H / 2.0, .8, timeSeconds, 0, 0);
                 }
+            } else if (insidePreloadViewport(exitX, VIEW_H / 2, 220, 220)) {
+                requestModel(exitModel);
             }
         }
     }
@@ -942,7 +990,21 @@ public final class Runtime3DLayer {
         return ids;
     }
 
-    private static boolean insideViewport(double centerX, double width) {
-        return centerX + width / 2 >= -180 && centerX - width / 2 <= VIEW_W + 180;
+    static boolean insideViewport(double centerX, double width) {
+        return insideViewport(centerX, VIEW_H / 2, width, VIEW_H);
+    }
+
+    static boolean insidePreloadViewport(double centerX, double width) {
+        return insidePreloadViewport(centerX, VIEW_H / 2, width, VIEW_H);
+    }
+
+    static boolean insideViewport(double centerX, double centerY, double width, double height) {
+        return centerX + width / 2 >= 0 && centerX - width / 2 <= VIEW_W
+            && centerY + height / 2 >= 0 && centerY - height / 2 <= VIEW_H;
+    }
+
+    static boolean insidePreloadViewport(double centerX, double centerY, double width, double height) {
+        return centerX + width / 2 >= -180 && centerX - width / 2 <= VIEW_W + 180
+            && centerY + height / 2 >= -180 && centerY - height / 2 <= VIEW_H + 180;
     }
 }

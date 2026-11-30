@@ -620,10 +620,13 @@ public class RenderEngine implements GameRenderer {
         if (!enemy.isAlive() && !enemy.isDying()) return;
         double x = ctx.getCamera().toScreenX(enemy.getWorldX());
         var eType = enemy.getType();
-        if (x + eType.getWidth() < -120 || x > width + 120) return;
+        double renderHalfWidth = eType.getWidth();
+        double centerX = x + eType.getWidth() / 2.0;
         double y = enemy.getCurrentY();
         double ew = eType.getWidth();
         double eh = eType.getHeight();
+        if (centerX + renderHalfWidth < 0 || centerX - renderHalfWidth > width
+            || y + eh < 0 || y > 768) return;
 
         gc.save();
         if (enemy.isDying()) {
@@ -717,7 +720,9 @@ public class RenderEngine implements GameRenderer {
 
     private void drawGuardian(GraphicsContext gc, GameContext ctx, GuardianEntity guardian, double x, double y, boolean prompt, double timeSeconds) {
         // APSU-P17: culling — guardião completamente fora da tela não é desenhado
-        if (x + GuardianEntity.GW < -80 || x > 1446) return;
+        double guardianWidth = GuardianEntity.GW * guardian.getScaleEnki();
+        double guardianHeight = GuardianEntity.GH * guardian.getScaleEnki();
+        if (x + guardianWidth < 0 || x > 1366 || y + guardianHeight < 0 || y > 768) return;
 
         lightingEngine.drawBioluminescentHalo(gc, x + GuardianEntity.GW / 2, y + GuardianEntity.GH / 2,
             GuardianEntity.GW * 0.9 * guardian.getScaleEnki(), Palette.GUARDIAN_HALO);
@@ -745,7 +750,7 @@ public class RenderEngine implements GameRenderer {
     /** O texto instrui a descida; a ruína que marca a rota é uma malha 3D. */
     private void drawPhaseExit(GraphicsContext gc, double worldX, boolean unlocked) {
         // APSU-P17: culling — ignora portal de descida fora da tela
-        if (worldX < -200 || worldX > 1566) return;
+        if (worldX + 85 < 0 || worldX - 85 > 1366) return;
         Color signal = unlocked ? Palette.EXIT_UNLOCKED : Palette.EXIT_LOCKED;
         gc.setFont(UiFonts.TEXT_BOLD_11);
         gc.setTextAlign(TextAlignment.CENTER);
@@ -766,7 +771,12 @@ public class RenderEngine implements GameRenderer {
             double screenY = py;
 
             // APSU-P17: culling — projétil completamente fora da tela não é desenhado
-            if (screenX < -32 || screenX > 1398 || screenY < -32 || screenY > 800) continue;
+            double radius = p.getType() == Projectile.Type.BOSS_BULLET
+                ? ProjectileVisualAssets.BOSS_LAVA_SIZE / 2
+                : (p.getType() == Projectile.Type.ENEMY_MALIGN
+                    ? ProjectileVisualAssets.ENEMY_LAVA_SIZE / 2 : 30);
+            if (screenX + radius < 0 || screenX - radius > 1366
+                || screenY + radius < 0 || screenY - radius > 768) continue;
 
             if (p.getType() == Projectile.Type.HERO_BUBBLE) {
                 double direction = Math.signum(p.getVx());

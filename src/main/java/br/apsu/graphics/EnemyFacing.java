@@ -26,4 +26,14 @@ final class EnemyFacing {
             case MEDUSA, CARANGUEJO, POLVO_ABISSAL -> false;
         };
     }
+
+    /** Keeps a small dead zone before detection, then turns immediately with the hero. */
+    static boolean enemyIsRightOfHero(double enemyCenterX, double heroCenterX,
+                                      boolean previousDirection, boolean hasDetectedHero) {
+        double heroDelta = heroCenterX - enemyCenterX;
+        if (hasDetectedHero) return heroDelta < 0;
+        if (heroDelta < -36) return true;
+        if (heroDelta > 36) return false;
+        return previousDirection;
+    }
 }

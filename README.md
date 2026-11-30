@@ -2,9 +2,9 @@
 
 > Jogo de ação e aventura subaquática 2.5D retro arcade — Java 21 + JavaFX
 
-[![Windows .exe](https://img.shields.io/badge/Windows-Download_.EXE_(Instalador_Completo)-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest)
-[![Linux .deb](https://img.shields.io/badge/Linux-Download_.DEB-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest)
-[![macOS .dmg](https://img.shields.io/badge/macOS-Download_.DMG-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest)
+[![Windows .exe](https://img.shields.io/badge/Windows-Download_.EXE_(Instalador_Completo)-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest/download/apsu-game-windows-x64.exe)
+[![Linux .deb](https://img.shields.io/badge/Linux-Download_.DEB-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest/download/apsu-game-linux-x64.deb)
+[![macOS .dmg](https://img.shields.io/badge/macOS-Download_.DMG-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest/download/apsu-game-macos-arm64.dmg)
 [![Latest release](https://img.shields.io/github/v/release/passosdomingues/apsu-game?style=for-the-badge)](https://github.com/passosdomingues/apsu-game/releases/latest)
 
 ---
@@ -13,7 +13,7 @@
 
 <div align="center">
 
-# 🪟 [⬇️ ABRIR A RELEASE MAIS RECENTE E BAIXAR O INSTALADOR WINDOWS (.EXE)](https://github.com/passosdomingues/apsu-game/releases/latest)
+# 🪟 [⬇️ BAIXAR O INSTALADOR WINDOWS (.EXE) MAIS RECENTE](https://github.com/passosdomingues/apsu-game/releases/latest/download/apsu-game-windows-x64.exe)
 
 ### **Instalador Oficial para Windows 10 e Windows 11 (64-bit)**
 > ⚡ **Pronto para jogar (À prova de erros):** não requer instalação de Java nem configuração de variáveis de ambiente.  
@@ -21,10 +21,10 @@
 
 | Plataforma | Pacote / Formato | Tamanho | Requer Java? | Release atual |
 |---|---|---|---|---|
-| 🪟 **Windows 10 / 11 (64-bit)** | **`.exe` (Instalador Nativo)** | ~419 MB | ❌ Não (JRE 21 embutido) | **[👉 Abrir release e baixar .EXE (Recomendado)](https://github.com/passosdomingues/apsu-game/releases/latest)** |
-| 🐧 **Linux (Ubuntu / Debian x64)** | **`.deb` (Pacote Debian)** | ~422 MB | ❌ Não (JRE 21 embutido) | **[👉 Abrir release e baixar .DEB](https://github.com/passosdomingues/apsu-game/releases/latest)** |
-| 🍎 **macOS Apple Silicon (M1–M4)** | **`.dmg` (Imagem de Disco)** | ~450 MB | ❌ Não (JRE 21 embutido) | **[👉 Abrir release e baixar .DMG Apple Silicon](https://github.com/passosdomingues/apsu-game/releases/latest)** |
-| 🍎 **macOS Intel (x64)** | **`.dmg` (Imagem de Disco)** | ~452 MB | ❌ Não (JRE 21 embutido) | **[👉 Abrir release e baixar .DMG macOS Intel](https://github.com/passosdomingues/apsu-game/releases/latest)** |
+| 🪟 **Windows 10 / 11 (64-bit)** | **`.exe` (Instalador Nativo)** | ~419 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .EXE (Recomendado)](https://github.com/passosdomingues/apsu-game/releases/latest/download/apsu-game-windows-x64.exe)** |
+| 🐧 **Linux (Ubuntu / Debian x64)** | **`.deb` (Pacote Debian)** | ~422 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DEB](https://github.com/passosdomingues/apsu-game/releases/latest/download/apsu-game-linux-x64.deb)** |
+| 🍎 **macOS Apple Silicon (M1–M4)** | **`.dmg` (Imagem de Disco)** | ~450 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DMG Apple Silicon](https://github.com/passosdomingues/apsu-game/releases/latest/download/apsu-game-macos-arm64.dmg)** |
+| 🍎 **macOS Intel (x64)** | **`.dmg` (Imagem de Disco)** | ~452 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DMG macOS Intel](https://github.com/passosdomingues/apsu-game/releases/latest/download/apsu-game-macos-x64.dmg)** |
 | ☕ **Multiplataforma (Qualquer OS)** | **`.jar` (Executável Java)** | ~18 MB | ✅ Sim (Java 21 LTS) | **[👉 Abrir release e baixar .JAR](https://github.com/passosdomingues/apsu-game/releases/latest)** |
 
 </div>
@@ -76,10 +76,10 @@ Baixe e jogue diretamente — o Java 21 já vem embutido em todos os pacotes:
 
 | Sistema Operacional | Formato do Instalador | Link de Download Direto |
 |---|---|---|
-| **Windows 10 / 11 (64-bit)** | `.exe` (Instalador Nativo) | [⬇️ Baixar Instalador Windows (.exe)](https://github.com/passosdomingues/apsu-game/releases/latest) |
-| **Linux (Ubuntu / Debian x64)** | `.deb` (Pacote Debian) | [⬇️ Baixar Pacote Linux (.deb)](https://github.com/passosdomingues/apsu-game/releases/latest) |
-| **macOS Apple Silicon (M1–M4)** | `.dmg` | [⬇️ Baixar para macOS Apple Silicon](https://github.com/passosdomingues/apsu-game/releases/latest) |
-| **macOS Intel** | `.dmg` | [⬇️ Baixar para macOS Intel](https://github.com/passosdomingues/apsu-game/releases/latest) |
+| **Windows 10 / 11 (64-bit)** | `.exe` (Instalador Nativo) | [⬇️ Baixar Instalador Windows (.exe)](https://github.com/passosdomingues/apsu-game/releases/latest/download/apsu-game-windows-x64.exe) |
+| **Linux (Ubuntu / Debian x64)** | `.deb` (Pacote Debian) | [⬇️ Baixar Pacote Linux (.deb)](https://github.com/passosdomingues/apsu-game/releases/latest/download/apsu-game-linux-x64.deb) |
+| **macOS Apple Silicon (M1–M4)** | `.dmg` | [⬇️ Baixar para macOS Apple Silicon](https://github.com/passosdomingues/apsu-game/releases/latest/download/apsu-game-macos-arm64.dmg) |
+| **macOS Intel** | `.dmg` | [⬇️ Baixar para macOS Intel](https://github.com/passosdomingues/apsu-game/releases/latest/download/apsu-game-macos-x64.dmg) |
 
 👉 **[Todas as Versões e Releases no GitHub](https://github.com/passosdomingues/apsu-game/releases)**
 

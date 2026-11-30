@@ -37,4 +37,15 @@ class EnemyFacingTest {
         assertTrue(EnemyFacing.shouldMirrorSprite(EnemyType.ENGUIA, true));
         assertFalse(EnemyFacing.shouldMirrorSprite(EnemyType.MEDUSA, true));
     }
+
+    @Test
+    @DisplayName("Inimigos em alerta viram imediatamente quando o herói cruza para o outro lado")
+    void detectedEnemiesTrackTheHeroWithoutTheIdleDeadZone() {
+        assertFalse(EnemyFacing.enemyIsRightOfHero(200, 202, true, true),
+            "Com o herói à direita, o inimigo fica à esquerda dele e aponta para a direita");
+        assertTrue(EnemyFacing.enemyIsRightOfHero(202, 200, false, true),
+            "Ao cruzar o herói, o inimigo deve inverter imediatamente");
+        assertTrue(EnemyFacing.enemyIsRightOfHero(200, 220, true, false),
+            "Antes de detectar o herói, a zona morta evita tremor em repouso");
+    }
 }

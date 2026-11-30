@@ -7,7 +7,7 @@
 
     <groupId>br.apsu</groupId>
     <artifactId>apsu-game</artifactId>
-    <version>20261130-181041</version>
+    <version>20261130-195541</version>
     <packaging>jar</packaging>
 
     <name>As Águas de Apsu</name>
