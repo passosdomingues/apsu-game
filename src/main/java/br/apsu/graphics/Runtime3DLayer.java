@@ -73,12 +73,16 @@ public final class Runtime3DLayer {
         final String modelName;
         final Group node;
         final double targetWidth, targetHeight;
+        final double baseScaleX, baseScaleY, baseScaleZ;
         Color tint;
         final Rotate yaw = new Rotate(180, Rotate.Y_AXIS);
         final Rotate pitch = new Rotate(0, Rotate.X_AXIS);
         final Rotate bodyMotion = new Rotate(0, Rotate.Z_AXIS);
         HeroRigMotion heroRigMotion;
         RayWingMotion rayWingMotion;
+        EnemyMeshMotion enemyMeshMotion;
+        boolean enemyFacingInitialized;
+        boolean enemyIsRightOfHero;
         boolean usedThisFrame;
         Actor(String modelName, Group node, double targetWidth, double targetHeight, Color tint) {
             this.modelName = modelName;
@@ -86,6 +90,9 @@ public final class Runtime3DLayer {
             this.targetWidth = targetWidth;
             this.targetHeight = targetHeight;
             this.tint = tint;
+            baseScaleX = node.getScaleX();
+            baseScaleY = node.getScaleY();
+            baseScaleZ = node.getScaleZ();
             node.getTransforms().setAll(yaw, pitch, bodyMotion);
         }
     }
@@ -256,6 +263,90 @@ public final class Runtime3DLayer {
         }
     }
 
+    /** Small per-vertex swim/pulse motion for the existing fused enemy meshes. */
+    private static final class EnemyMeshMotion {
+        private static final class Part {
+            final TriangleMesh mesh;
+            final float[] rest, work, weights;
+            Part(TriangleMesh mesh, float[] rest, float[] weights) {
+                this.mesh = mesh;
+                this.rest = rest;
+                this.work = new float[rest.length];
+                this.weights = weights;
+            }
+        }
+
+        private final java.util.List<Part> parts = new java.util.ArrayList<>();
+        private final boolean tentacles;
+        private final int tailSide;
+        private final double scale;
+
+        static EnemyMeshMotion create(String modelName, Group actor) {
+            boolean tentacles = modelName.contains("medusa") || modelName.contains("polvo");
+            int tailSide = modelName.contains("peixe_sombrio") ? 1
+                : (modelName.contains("enguia") || modelName.contains("leviata") ? -1 : 0);
+            if (!tentacles && tailSide == 0) return null;
+            return new EnemyMeshMotion(actor, tentacles, tailSide);
+        }
+
+        private EnemyMeshMotion(Group actor, boolean tentacles, int tailSide) {
+            this.tentacles = tentacles;
+            this.tailSide = tailSide;
+            scale = Math.max(0.001, Math.abs(actor.getScaleX()));
+            for (Node child : actor.getChildren()) {
+                if (!(child instanceof MeshView view) || !(view.getMesh() instanceof TriangleMesh mesh)) continue;
+                float[] rest = mesh.getPoints().toArray(null);
+                float[] weights = new float[rest.length / 3];
+                float minX = Float.POSITIVE_INFINITY, maxX = Float.NEGATIVE_INFINITY;
+                float minY = Float.POSITIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
+                for (int i = 0; i < rest.length; i += 3) {
+                    minX = Math.min(minX, rest[i]); maxX = Math.max(maxX, rest[i]);
+                    minY = Math.min(minY, rest[i + 1]); maxY = Math.max(maxY, rest[i + 1]);
+                }
+                float root, range;
+                if (tentacles) {
+                    root = minY + (maxY - minY) * 0.42f;
+                    range = Math.max(0.001f, maxY - root);
+                } else {
+                    float tailMin = Math.min(minX * tailSide, maxX * tailSide);
+                    float tailMax = Math.max(minX * tailSide, maxX * tailSide);
+                    root = tailMin + (tailMax - tailMin) * 0.52f;
+                    range = Math.max(0.001f, tailMax - root);
+                }
+                for (int point = 0; point < weights.length; point++) {
+                    float along = tentacles ? rest[point * 3 + 1] : rest[point * 3] * tailSide;
+                    float t = Math.max(0.0f, Math.min(1.0f, (along - root) / range));
+                    weights[point] = t * t * (3.0f - 2.0f * t);
+                }
+                parts.add(new Part(mesh, rest, weights));
+            }
+        }
+
+        void update(double time, boolean aggro, double attack, double damage, double death) {
+            float amplitude = (float) ((2.0 + (aggro ? 2.0 : 0.0) + attack * 4.0 + damage * 1.5)
+                * Math.max(0.0, 1.0 - death) / scale);
+            double rate = aggro ? 5.1 : 2.7;
+            for (Part part : parts) {
+                System.arraycopy(part.rest, 0, part.work, 0, part.rest.length);
+                for (int point = 0; point < part.weights.length; point++) {
+                    float weight = part.weights[point];
+                    if (weight <= 0) continue;
+                    int offset = point * 3;
+                    double phase = time * rate + weight * 1.7 + part.rest[offset] * 0.4;
+                    float bend = amplitude * weight * weight;
+                    if (tentacles) {
+                        part.work[offset] += (float) (Math.sin(phase) * bend);
+                        part.work[offset + 2] += (float) (Math.cos(phase - 0.6) * bend * 0.65);
+                    } else {
+                        part.work[offset + 1] += (float) (Math.sin(phase) * bend * 0.28);
+                        part.work[offset + 2] += (float) (Math.cos(phase) * bend);
+                    }
+                }
+                part.mesh.getPoints().setAll(part.work);
+            }
+        }
+    }
+
     public Runtime3DLayer() {
         AmbientLight ambient = new AmbientLight(Color.color(0.72, 0.78, 0.88));
         world.getChildren().add(ambient);
@@ -343,25 +434,57 @@ public final class Runtime3DLayer {
                 EnemyType type = enemy.getType();
                 double screenX = context.getCamera().toScreenX(enemy.getWorldX(), alpha) + type.getWidth() / 2.0;
                 if (!insideViewport(screenX, type.getWidth())) continue;
+                String enemyModel = modelName(type.getStaticSprite());
                 Actor enemyActor = actor(id < ENEMY_IDS.length ? ENEMY_IDS[id] : "enemy-" + id,
-                    modelName(type.getStaticSprite()), type.getWidth() * 2.0, type.getHeight() * 2.0);
+                    enemyModel, type.getWidth() * 2.0, type.getHeight() * 2.0);
                 if (enemyActor != null) {
-                    double enemyYaw = 54.0;
+                    double heroWorldX = context.getHero().getInterpolatedX(alpha) + HeroEntity.HW / 2.0;
+                    double dxToHero = heroWorldX - (enemy.getWorldX() + type.getWidth() / 2.0);
+                    if (!enemyActor.enemyFacingInitialized) {
+                        enemyActor.enemyIsRightOfHero = dxToHero < 0;
+                        enemyActor.enemyFacingInitialized = true;
+                    } else if (dxToHero < -36) {
+                        enemyActor.enemyIsRightOfHero = true;
+                    } else if (dxToHero > 36) {
+                        enemyActor.enemyIsRightOfHero = false;
+                    }
+                    double enemyYaw = EnemyFacing.yawTowardHero(type, enemyActor.enemyIsRightOfHero);
+                    double towardHero = enemyActor.enemyIsRightOfHero ? -1.0 : 1.0;
+                    double swimPhase = timeSeconds * (enemy.isAggro() ? 4.8 : 2.7) + enemy.getWorldX() * 0.012;
+                    double swimBob = Math.sin(swimPhase) * (enemy.isAggro() ? 2.8 : 1.6);
+                    double attackPulse = enemy.getAttackPulse();
+                    double attackLunge = towardHero * attackPulse * (enemy.isAggro() ? 15.0 : 8.0);
+                    double bodyTilt = Math.sin(swimPhase - 0.4) * (enemy.isAggro() ? 3.8 : 1.8)
+                        + enemy.getAwareness() * towardHero * 5.0
+                        + attackPulse * towardHero * 14.0
+                        - enemy.getDamageFlash() * towardHero * 16.0;
                     if (enemyActor.rayWingMotion != null) {
                         enemyActor.rayWingMotion.update(timeSeconds);
-                        // O Arraião encara o herói e inclina a manta na vertical;
-                        // a oscilação preserva o ciclo de nado das asas.
-                        enemyYaw += 180.0;
-                        enemyActor.bodyMotion.setAngle(90.0 + Math.sin(timeSeconds * 5.2) * 4.5);
+                        // O yaw agora usa o eixo frontal da fonte e acompanha o lado do herói.
+                        bodyTilt += 90.0 + Math.sin(timeSeconds * 4.2) * 4.0;
+                    }
+                    if (enemyActor.enemyMeshMotion != null) {
+                        enemyActor.enemyMeshMotion.update(timeSeconds, enemy.isAggro(), attackPulse,
+                            enemy.getDamageFlash(), enemy.isDying() ? enemy.getDeathProgress() : 0);
                     }
                     if (enemy.isDying()) {
                         double deathProg = enemy.getDeathProgress();
+                        double deathScale = 1.0 - deathProg * 0.20;
+                        enemyActor.node.setScaleX(enemyActor.baseScaleX * deathScale);
+                        enemyActor.node.setScaleY(enemyActor.baseScaleY * deathScale);
+                        enemyActor.node.setScaleZ(enemyActor.baseScaleZ * deathScale);
                         enemyActor.node.setOpacity(Math.max(0.0, 1.0 - deathProg));
-                        place(enemyActor, screenX, enemy.getCurrentY() + type.getHeight() / 2.0,
-                            enemy.getWorldX() / 4000.0, timeSeconds, enemyYaw + deathProg * 180.0, deathProg * 45.0);
+                        enemyActor.bodyMotion.setAngle(bodyTilt + deathProg * 95.0);
+                        place(enemyActor, screenX + attackLunge, enemy.getCurrentY() + type.getHeight() / 2.0
+                                + swimBob + deathProg * 22.0,
+                            enemy.getWorldX() / 4000.0, timeSeconds, enemyYaw + deathProg * 180.0, deathProg * 35.0);
                     } else {
-                        enemyActor.node.setOpacity(1.0);
-                        place(enemyActor, screenX, enemy.getCurrentY() + type.getHeight() / 2.0,
+                        enemyActor.node.setScaleX(enemyActor.baseScaleX);
+                        enemyActor.node.setScaleY(enemyActor.baseScaleY);
+                        enemyActor.node.setScaleZ(enemyActor.baseScaleZ);
+                        enemyActor.node.setOpacity(1.0 - enemy.getDamageFlash() * 0.18);
+                        enemyActor.bodyMotion.setAngle(bodyTilt);
+                        place(enemyActor, screenX + attackLunge, enemy.getCurrentY() + type.getHeight() / 2.0 + swimBob,
                             enemy.getWorldX() / 4000.0, timeSeconds, enemyYaw);
                     }
                 }
@@ -659,11 +782,17 @@ public final class Runtime3DLayer {
             }
             boolean animateHeroMeshes = "hero-swim".equals(id) && HERO_MODEL.equals(modelName);
             boolean animateRayWings = "11_arraiao_abissal".equals(modelName);
+            boolean enemyMeshActor = id.startsWith("enemy-");
+            boolean animateEnemyMeshes = enemyMeshActor && (
+                modelName.contains("peixe_sombrio") || modelName.contains("enguia")
+                    || modelName.contains("medusa") || modelName.contains("leviata")
+                    || modelName.contains("polvo"));
             ObjModelLoader.Model model = ObjModelLoader.instance(template, targetWidth, targetHeight, tint,
-                animateHeroMeshes || animateRayWings);
+                animateHeroMeshes || animateRayWings || animateEnemyMeshes);
             Actor loaded = new Actor(modelName, model.node(), targetWidth, targetHeight, tint);
             if (animateHeroMeshes) loaded.heroRigMotion = new HeroRigMotion(loaded.node, targetHeight);
             if (animateRayWings) loaded.rayWingMotion = new RayWingMotion(loaded.node);
+            if (animateEnemyMeshes) loaded.enemyMeshMotion = EnemyMeshMotion.create(modelName, loaded.node);
             loaded.node.setVisible(false);
             actorsById.put(id, loaded);
             (modelName.startsWith("scenery/") ? scenery : actors).getChildren().add(loaded.node);

@@ -1,0 +1,30 @@
+package br.apsu.graphics;
+
+import br.apsu.model.enemy.EnemyType;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+@DisplayName("Orientação frontal dos inimigos 3D")
+class EnemyFacingTest {
+    @Test
+    @DisplayName("Eixos de cabeça opostos encaram o herói dos dois lados")
+    void directionalEnemiesTurnTowardHero() {
+        // O yaw 54 preserva o eixo local; 234 aplica o giro horizontal de 180°.
+        assertEquals(234.0, EnemyFacing.yawTowardHero(EnemyType.PEIXE, true));
+        assertEquals(54.0, EnemyFacing.yawTowardHero(EnemyType.PEIXE, false));
+        assertEquals(54.0, EnemyFacing.yawTowardHero(EnemyType.ARRAIAO, true));
+        assertEquals(234.0, EnemyFacing.yawTowardHero(EnemyType.ARRAIAO, false));
+        assertEquals(54.0, EnemyFacing.yawTowardHero(EnemyType.ENGUIA, true));
+        assertEquals(234.0, EnemyFacing.yawTowardHero(EnemyType.LEVIATA, false));
+    }
+
+    @Test
+    @DisplayName("Modelos radiais mantêm orientação neutra")
+    void radialEnemiesKeepNeutralYaw() {
+        assertEquals(54.0, EnemyFacing.yawTowardHero(EnemyType.MEDUSA, true));
+        assertEquals(54.0, EnemyFacing.yawTowardHero(EnemyType.CARANGUEJO, false));
+        assertEquals(54.0, EnemyFacing.yawTowardHero(EnemyType.POLVO_ABISSAL, true));
+    }
+}

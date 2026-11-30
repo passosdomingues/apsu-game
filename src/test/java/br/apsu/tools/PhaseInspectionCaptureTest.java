@@ -4,10 +4,16 @@ import br.apsu.core.GameContext;
 import br.apsu.core.SaveManager;
 import br.apsu.core.events.EventBus;
 import br.apsu.graphics.RenderEngine;
+import br.apsu.model.enemy.EnemyEntity;
+import br.apsu.model.enemy.EnemyType;
 import br.apsu.model.environment.Projectile;
+import br.apsu.model.environment.Difficulty;
 import br.apsu.model.guardian.GuardianEntity;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
+import javafx.scene.Group;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.SceneAntialiasing;
 import javafx.scene.SnapshotParameters;
@@ -17,6 +23,8 @@ import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.MeshView;
+import javafx.scene.SubScene;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,6 +36,7 @@ import java.awt.RenderingHints;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -362,6 +371,10 @@ public class PhaseInspectionCaptureTest {
                 advance(context, renderer, gc, uiGc, 40);
                 saveNode(root, canvas, "11_fase_5_boss_kullullu.png");
 
+                if (Boolean.getBoolean("apsu.captureEnemySequence")) {
+                    captureEnemyShowcase(renderer, gc, uiGc, root, canvas);
+                }
+
             } catch (Throwable t) {
                 errorRef.set(t);
             } finally {
@@ -419,5 +432,161 @@ public class PhaseInspectionCaptureTest {
             saveSequenceFrame(root, canvas, sequenceDir, firstFrame + i);
         }
         return firstFrame + count;
+    }
+
+    /** Captura uma revisão curta de todos os inimigos, mais ataque, dano e morte reais. */
+    private void captureEnemyShowcase(RenderEngine renderer, GraphicsContext gc,
+                                      GraphicsContext uiGc, StackPane root, Canvas canvas) throws Exception {
+        GameContext context = new GameContext(
+            new SaveManager(Path.of("target/test-capture-enemies-save.json")), new EventBus());
+        context.setDifficulty(Difficulty.FACIL);
+        context.startP1();
+        context.getCutsceneController().stop();
+        dismissPresentation(context);
+        context.showAlert("");
+        context.getEnemies().clear();
+        context.getProjectiles().clear();
+
+        EnemyType[] types = {
+            EnemyType.PEIXE, EnemyType.ENGUIA, EnemyType.MEDUSA, EnemyType.CARANGUEJO,
+            EnemyType.ARRAIAO, EnemyType.LEVIATA, EnemyType.POLVO_ABISSAL
+        };
+        Path enemyRoot = OUT_DIR.resolve("inimigos");
+        long stepNanos = 1_000_000_000L / 60L;
+        for (EnemyType type : types) {
+            // Um inimigo por sequência deixa a silhueta, alerta, dano e morte legíveis.
+            context.getProjectiles().clear();
+            context.getEnemies().clear();
+            context.getHero().resetPosition(100, 350);
+            context.getCamera().setX(0);
+            EnemyEntity enemy = new EnemyEntity(type, 900, 150, 1.7, 8);
+            enemy.setLastShotTime(context.getNanoTime());
+            context.getEnemies().add(enemy);
+
+            context.getHero().setHasBubblePower(true);
+            awaitEnemyModels(context, renderer, gc, uiGc);
+            Path typeRoot = enemyRoot.resolve(type.name().toLowerCase(Locale.ROOT));
+            captureCompactFrames(context, renderer, gc, uiGc, root, canvas,
+                typeRoot.resolve("00-idle"), 6, 6);
+
+            // Em difícil, aproximar o herói ativa alerta e perseguição; a diferença vertical
+            // mantém os retângulos de contato separados enquanto os modelos se aproximam.
+            context.setDifficulty(Difficulty.DIFICIL);
+            double hpBeforeApproach = context.getHero().getHp();
+            context.getHero().resetPosition(100, 350);
+            context.getHero().setHasBubblePower(true);
+            context.getInputManager().registerKeyPress(javafx.scene.input.KeyCode.RIGHT);
+            captureCompactFrames(context, renderer, gc, uiGc, root, canvas,
+                typeRoot.resolve("01-alerta-perseguicao"), 60, 6);
+            context.getInputManager().registerKeyRelease(javafx.scene.input.KeyCode.RIGHT, context.getNanoTime());
+            assertTrue(enemy.isAggro(), type + " deve entrar em alerta em dificuldade difícil");
+            assertTrue(enemy.getWorldX() < enemy.getHomeX(), type + " deve perseguir o herói que se aproxima");
+            assertTrue(context.getHero().getHp() == hpBeforeApproach,
+                type + " não deve encostar no herói durante a captura de aproximação");
+
+            // Tiro autêntico: rearmar apenas o temporizador e deixar GameContext criar o projétil.
+            long shootInterval = context.getDifficulty().getEnemyShootIntervalNanos();
+            enemy.setLastShotTime(context.getNanoTime() - shootInterval - 50_000_000L);
+            Path attackDir = typeRoot.resolve("02-disparo-real");
+            // 0.46 s de windup do ataque; 45 ticks capturam o projétil e o recuo logo após o disparo.
+            captureCompactFrames(context, renderer, gc, uiGc, root, canvas, attackDir, 45, 3);
+            assertTrue(context.getProjectiles().stream()
+                    .anyMatch(projectile -> projectile.getType() == Projectile.Type.ENEMY_MALIGN),
+                type + " deve disparar ENEMY_MALIGN pelo fluxo real");
+
+            // Cada hit é um Projectile HERO_BUBBLE processado pelo hitbox e pela árvore espacial.
+            context.getProjectiles().clear();
+            addBubbleAtEnemy(context, enemy);
+            context.update(context.getNanoTime() + stepNanos);
+            assertTrue(enemy.getHp() == enemy.getMaxHp() - 1,
+                type + " deve receber dano da bolha pelo hitbox real");
+            Path damageDir = typeRoot.resolve("03-dano-por-bolha");
+            captureCompactFrames(context, renderer, gc, uiGc, root, canvas, damageDir, 12, 3);
+
+            while (enemy.isAlive()) {
+                context.getProjectiles().clear();
+                addBubbleAtEnemy(context, enemy);
+                context.update(context.getNanoTime() + stepNanos);
+            }
+            assertTrue(enemy.isDying(), type + " deve iniciar a animação de morte após HP zero");
+            Path deathDir = typeRoot.resolve("04-morte");
+            captureCompactFrames(context, renderer, gc, uiGc, root, canvas, deathDir, 36, 6);
+
+            context.setDifficulty(Difficulty.FACIL);
+        }
+    }
+
+    private static void addBubbleAtEnemy(GameContext context, EnemyEntity enemy) {
+        double x = enemy.getWorldX() + enemy.getType().getWidth() * 0.5;
+        double y = enemy.getCurrentY() + enemy.getType().getHeight() * 0.5;
+        context.getProjectiles().add(new Projectile(Projectile.Type.HERO_BUBBLE,
+            x, y, 0, 0, 1, false));
+    }
+
+    /** Waits for the async OBJ loader to put every expected enemy node in the 3D SubScene. */
+    private void awaitEnemyModels(GameContext context, RenderEngine renderer,
+                                  GraphicsContext gc, GraphicsContext uiGc) throws Exception {
+        double[] expectedCenters = context.getEnemies().stream()
+            .mapToDouble(enemy -> context.getCamera().toScreenX(enemy.getWorldX())
+                + enemy.getType().getWidth() / 2.0)
+            .toArray();
+        long stepNanos = 1_000_000_000L / 60L;
+        for (int attempt = 0; attempt < 300; attempt++) {
+            context.update(context.getNanoTime() + stepNanos);
+            renderer.render(gc, uiGc, context, W, H);
+            boolean ready = true;
+            for (double centerX : expectedCenters) {
+                if (!has3DActorAtX(renderer.get3DView(), centerX)) {
+                    ready = false;
+                    break;
+                }
+            }
+            if (ready) return;
+            Thread.sleep(10);
+        }
+        throw new AssertionError("Tempo esgotado esperando as malhas 3D dos inimigos no viewport");
+    }
+
+    private static boolean has3DActorAtX(Node node, double expectedX) {
+        if (node instanceof SubScene subScene) return has3DActorAtX(subScene.getRoot(), expectedX);
+        if (node instanceof Group group) {
+            boolean hasMesh = group.getChildrenUnmodifiable().stream().anyMatch(MeshView.class::isInstance);
+            if (hasMesh && node.isVisible() && Math.abs(node.getTranslateX() - expectedX) < 8.0) return true;
+        }
+        if (node instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                if (has3DActorAtX(child, expectedX)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Samples compact 455×256 JPEGs, keeping this review below megabyte-scale frame dumps. */
+    private int captureCompactFrames(GameContext context, RenderEngine renderer,
+                                     GraphicsContext gc, GraphicsContext uiGc, StackPane root, Canvas canvas,
+                                     Path directory, int simulationFrames, int sampleEvery) throws Exception {
+        Files.createDirectories(directory);
+        long stepNanos = 1_000_000_000L / 60L;
+        int frame = 0;
+        for (int tick = 0; tick < simulationFrames; tick++) {
+            context.update(context.getNanoTime() + stepNanos);
+            renderer.render(gc, uiGc, context, W, H);
+            if (tick % sampleEvery == 0) {
+                saveCompactFrame(root, canvas, directory, frame++);
+            }
+        }
+        return frame;
+    }
+
+    private static void saveCompactFrame(StackPane root, Canvas canvas, Path directory, int frameNumber) throws Exception {
+        BufferedImage source = snapshot(root, canvas);
+        int width = Math.max(1, source.getWidth() / 3);
+        int height = Math.max(1, source.getHeight() / 3);
+        BufferedImage scaled = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = scaled.createGraphics();
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        graphics.drawImage(source, 0, 0, width, height, null);
+        graphics.dispose();
+        ImageIO.write(scaled, "jpg", directory.resolve(String.format("frame_%03d.jpg", frameNumber)).toFile());
     }
 }
