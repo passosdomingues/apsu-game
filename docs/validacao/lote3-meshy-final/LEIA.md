@@ -7,6 +7,7 @@ Build e testes passaram em 30/11/2026; `scripts/run-harness.sh` também terminou
 - Duas gerações Meshy image-to-3D (15 créditos cada; 30 no total): Kullullû (`01a22cd1-744f-7037-bb3b-40fd95085e5c`) e Arraião Abissal (`01a22cd1-ad3c-72dd-8a1b-399f2e06e34a`). Saldo após as gerações: 738 créditos. O ledger está em `.harness-state/meshy-ledger.log`.
 - Os modelos foram integrados nas fontes Blender e exportados por `make refresh-model` para OBJ/MTL com texturas baked. O renderer continua usando o pipeline e fallback existentes.
 - Kullullû ganhou orientação vertical e fica voltado para o herói; conserva telegraphs, projéteis, hitbox, dano e os três padrões de ataque. O Arraião recebeu a nova malha texturizada; o ciclo procedural de asas existente continua ativo.
+- Na correção seguinte, apliquei meia-volta nos dois modelos para que encarem o Adapa. O Arraião também foi tombado 90° no plano da tela; o ciclo das asas continua oscilando sobre essa pose. A revisão desta correção está em `docs/validacao/lote3-orientacao/`.
 - A fase 1, controles e mecânicas não foram alterados.
 
 ## Revisão visual e limites

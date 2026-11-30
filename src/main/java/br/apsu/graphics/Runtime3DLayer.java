@@ -328,19 +328,23 @@ public final class Runtime3DLayer {
                 Actor enemyActor = actor(id < ENEMY_IDS.length ? ENEMY_IDS[id] : "enemy-" + id,
                     modelName(type.getStaticSprite()), type.getWidth() * 2.0, type.getHeight() * 2.0);
                 if (enemyActor != null) {
+                    double enemyYaw = 54.0;
                     if (enemyActor.rayWingMotion != null) {
                         enemyActor.rayWingMotion.update(timeSeconds);
-                        enemyActor.bodyMotion.setAngle(Math.sin(timeSeconds * 5.2) * 4.5);
+                        // O Arraião encara o herói e inclina a manta na vertical;
+                        // a oscilação preserva o ciclo de nado das asas.
+                        enemyYaw += 180.0;
+                        enemyActor.bodyMotion.setAngle(90.0 + Math.sin(timeSeconds * 5.2) * 4.5);
                     }
                     if (enemy.isDying()) {
                         double deathProg = enemy.getDeathProgress();
                         enemyActor.node.setOpacity(Math.max(0.0, 1.0 - deathProg));
                         place(enemyActor, screenX, enemy.getCurrentY() + type.getHeight() / 2.0,
-                            enemy.getWorldX() / 4000.0, timeSeconds, 54 + deathProg * 180.0, deathProg * 45.0);
+                            enemy.getWorldX() / 4000.0, timeSeconds, enemyYaw + deathProg * 180.0, deathProg * 45.0);
                     } else {
                         enemyActor.node.setOpacity(1.0);
                         place(enemyActor, screenX, enemy.getCurrentY() + type.getHeight() / 2.0,
-                            enemy.getWorldX() / 4000.0, timeSeconds, 54);
+                            enemy.getWorldX() / 4000.0, timeSeconds, enemyYaw);
                     }
                 }
             }
@@ -485,7 +489,7 @@ public final class Runtime3DLayer {
                 double attackWindup = boss.isAttackTelegraphing(context.getNanoTime())
                     ? boss.getAttackTelegraphProgress(context.getNanoTime()) : 0.0;
                 bossActor.bodyMotion.setAngle(Math.sin(timeSeconds * phaseRate) * phaseTilt - attackWindup * 12.0);
-                place(bossActor, bodyX, bodyY, 0.5, timeSeconds, 270);
+                place(bossActor, bodyX, bodyY, 0.5, timeSeconds, 90);
             }
         }
 
