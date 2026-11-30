@@ -3,6 +3,9 @@ package br.apsu.graphics;
 import br.apsu.model.enemy.EnemyType;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -10,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class EnemyAssetVersionTest {
     @Test
     void fishAndEelUseOnlyTheCurrentMeshyAssets() {
+        assertFalse(Files.exists(Path.of("tools/legacy")), "Assets substituídos não devem permanecer arquivados no repositório");
         assertCurrentAsset(EnemyType.PEIXE, "peixe_sombrio_meshy");
         assertCurrentAsset(EnemyType.ENGUIA, "enguia_abissal_meshy");
 

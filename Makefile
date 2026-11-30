@@ -147,7 +147,7 @@ clean-blender-backups:
 test: setup
 	@mkdir -p logs
 	@echo "$(CLR_YELLOW)[TEST ] Running JUnit 5 test suite...$(CLR_RESET)"
-	@$(MVN_CMD) test
+	@$(MVN_CMD) clean test
 	@echo "$(CLR_GREEN)[OK] All unit and integration tests passed successfully.$(CLR_RESET)"
 
 ## Executa testes e gera relatório JaCoCo em target/site/jacoco/index.html

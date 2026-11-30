@@ -8,9 +8,9 @@ cenas Blender; não são os modelos dos atores.
 Modelos criados no Meshy e aprovados para uso podem entrar diretamente como
 OBJ/MTL em `src/main/resources/models/characters/`, com o mapa de cor em
 `textures/` e um PNG atual em `sprites/inimigos/` para o fallback 2D. Use um
-nome de recurso novo no runtime. Versões substituídas ficam em `tools/legacy/`,
-fora do classpath e da pasta escaneada pelo exportador; não as restaure em
-`src/main/resources` nem em `tools/personagens/blends`.
+nome de recurso novo no runtime. Versões substituídas são removidas do
+repositório; não mantenha cópias legadas em `src/main/resources`,
+`tools/personagens/blends` ou no classpath de `target/`.
 
 Use os alvos do Makefile:
 
