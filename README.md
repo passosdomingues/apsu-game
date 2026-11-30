@@ -5,7 +5,7 @@
 [![Windows .exe](https://img.shields.io/badge/Windows-Download_.EXE_(Instalador_Completo)-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest)
 [![Linux .deb](https://img.shields.io/badge/Linux-Download_.DEB-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest)
 [![macOS .dmg](https://img.shields.io/badge/macOS-Download_.DMG-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest)
-[![Release v20261130](https://img.shields.io/badge/Versão-v20261130--115543-brightgreen?style=for-the-badge)](https://github.com/passosdomingues/apsu-game/releases/tag/v20261130-125355)
+[![Release v20261130-125355](https://img.shields.io/badge/Versão-v20261130--125355-brightgreen?style=for-the-badge)](https://github.com/passosdomingues/apsu-game/releases/tag/v20261130-125355)
 
 ---
 
