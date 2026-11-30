@@ -265,6 +265,4 @@ def salvar(nome, subpasta="04_peixe_sombrio_inimigo"):
     print("Render salvo: " + nome)
 
 if __name__ == "__main__":
-    construir_peixe('padrao')
-    salvar("04_peixe_sombrio_inimigo")
-    print("OK 04_peixe_sombrio_inimigo v5.0")
+    print("[LEGADO] Peixe sombrio substituído por peixe_sombrio_meshy; geração antiga desativada.")

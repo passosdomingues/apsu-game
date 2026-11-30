@@ -5,13 +5,13 @@ package br.apsu.model.enemy;
  */
 public enum EnemyType {
     PEIXE(0, 100, 142,
-        "sprites/inimigos/04_peixe_sombrio_inimigo.png",
-        "sprites/inimigos/04_peixe_sombrio_inimigo"),
+        "sprites/inimigos/peixe_sombrio_meshy.png",
+        "sprites/inimigos/peixe_sombrio_meshy"),
 
     // B2-FIX: corrigido de 200×27 (desproporcional) para 160×85 (coerente)
     ENGUIA(1, 160, 85,
-        "sprites/inimigos/04_inimigo_enguia_abissal.png",
-        "sprites/inimigos/04_inimigo_enguia_abissal"),
+        "sprites/inimigos/enguia_abissal_meshy.png",
+        "sprites/inimigos/enguia_abissal_meshy"),
 
     MEDUSA(2, 80, 135,
         "sprites/inimigos/04_inimigo_medusa_eletrica.png",

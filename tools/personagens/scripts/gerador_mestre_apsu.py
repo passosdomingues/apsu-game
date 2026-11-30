@@ -44,7 +44,6 @@ SCRIPTS = [
     "02_kullullu_boss_variacoes.py",
     "03_enki_npc.py",
     "03_enki_npc_variacoes.py",
-    "04_peixe_sombrio_inimigo.py",
     "04_inimigos_variacoes.py",
     "05_guardiao_atlante_npc.py",
     "05_guardioes_variacoes.py",

@@ -402,6 +402,9 @@ def construir_medusa():
     pl.data.energy = 450; pl.data.color = (0.0, 0.9, 1.0)
 
 def salvar(nome):
+    if nome == "04_inimigo_enguia_abissal":
+        print("[LEGADO] A enguia antiga foi arquivada; use enguia_abissal_meshy.")
+        return
     bdir = os.path.join(BASE_DIR, "blends", "04_peixe_sombrio_inimigo")
     rdir = os.path.join(BASE_DIR, "renders")
     os.makedirs(bdir, exist_ok=True); os.makedirs(rdir, exist_ok=True)
@@ -415,9 +418,6 @@ def salvar(nome):
     print("Render salvo: " + nome)
 
 if __name__ == "__main__":
-    construir_enguia()
-    salvar("04_inimigo_enguia_abissal")
-
     construir_caranguejo()
     salvar("04_inimigo_caranguejo_blindado")
 

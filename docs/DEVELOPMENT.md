@@ -125,8 +125,8 @@ make assets
 # Regenerar os .blend de elementos procedurais de hazards/fauna
 make assets-procedural
 
-# Exportar uma malha 3D editada
-make refresh-model MODEL=personagens/blends/04_peixe_sombrio_inimigo/04_peixe_sombrio_inimigo.blend
+# Exportar uma malha 3D editada (exemplo: fonte Blender ativa da medusa)
+make refresh-model MODEL=tools/personagens/blends/04_peixe_sombrio_inimigo/04_inimigo_medusa_eletrica.blend
 
 # Atualizar as malhas 3D do Adapa, incluindo a pose de ataque
 make refresh-adapa-models

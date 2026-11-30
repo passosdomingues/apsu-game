@@ -646,7 +646,7 @@ public class RenderEngine implements GameRenderer {
 
         // US-008 / US-009: Fallback 2D para inimigos no Canvas quando 2D completo ou modo hibrido
         if (adaptiveController.isSecondaryIn2D()) {
-            Character2DFallbackRenderer.renderEnemy(gc, enemy, x, y);
+            Character2DFallbackRenderer.renderEnemy(gc, ctx, enemy, x, y);
         }
         gc.restore();
     }

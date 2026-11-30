@@ -474,6 +474,19 @@ public class PhaseInspectionCaptureTest {
             captureCompactFrames(context, renderer, gc, uiGc, root, canvas,
                 typeRoot.resolve("00-idle"), 6, 6);
 
+            // Confere a silhueta também com o herói à direita do inimigo.
+            context.getEnemies().clear();
+            context.getHero().resetPosition(100, 350);
+            context.getEnemies().add(new EnemyEntity(type, 20, 150, 1.7, 8));
+            awaitEnemyModels(context, renderer, gc, uiGc);
+            captureCompactFrames(context, renderer, gc, uiGc, root, canvas,
+                typeRoot.resolve("00-idle-heroi-a-direita"), 6, 6);
+
+            context.getEnemies().clear();
+            context.getEnemies().add(enemy);
+            context.getHero().resetPosition(100, 350);
+            awaitEnemyModels(context, renderer, gc, uiGc);
+
             // Em difícil, aproximar o herói ativa alerta e perseguição; a diferença vertical
             // mantém os retângulos de contato separados enquanto os modelos se aproximam.
             context.setDifficulty(Difficulty.DIFICIL);
@@ -549,7 +562,10 @@ public class PhaseInspectionCaptureTest {
             if (ready) return;
             Thread.sleep(10);
         }
-        throw new AssertionError("Tempo esgotado esperando as malhas 3D dos inimigos no viewport");
+        String pending = context.getEnemies().stream()
+            .map(enemy -> enemy.getType() + "@" + Math.round(enemy.getWorldX()))
+            .collect(java.util.stream.Collectors.joining(", "));
+        throw new AssertionError("Tempo esgotado esperando as malhas 3D dos inimigos no viewport: " + pending);
     }
 
     private static boolean has3DActorAtX(Node node, double expectedX) {

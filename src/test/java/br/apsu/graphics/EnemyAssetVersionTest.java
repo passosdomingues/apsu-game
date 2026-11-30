@@ -1,0 +1,30 @@
+package br.apsu.graphics;
+
+import br.apsu.model.enemy.EnemyType;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+class EnemyAssetVersionTest {
+    @Test
+    void fishAndEelUseOnlyTheCurrentMeshyAssets() {
+        assertCurrentAsset(EnemyType.PEIXE, "peixe_sombrio_meshy");
+        assertCurrentAsset(EnemyType.ENGUIA, "enguia_abissal_meshy");
+
+        assertNull(getClass().getResource("/models/characters/04_peixe_sombrio_inimigo/04_peixe_sombrio_inimigo.obj"));
+        assertNull(getClass().getResource("/models/characters/04_inimigo_enguia_abissal/04_inimigo_enguia_abissal.obj"));
+        assertNull(getClass().getResource("/sprites/inimigos/04_peixe_sombrio_inimigo.png"));
+        assertNull(getClass().getResource("/sprites/inimigos/04_inimigo_enguia_abissal.png"));
+    }
+
+    private void assertCurrentAsset(EnemyType type, String assetName) {
+        assertFalse(type.getStaticSprite().contains("legacy"));
+        assertFalse(type.getAnimDir().contains("legacy"));
+        assertNotNull(getClass().getResource("/" + type.getStaticSprite()), type + " fallback sprite");
+        assertNotNull(getClass().getResource("/models/characters/" + assetName + "/" + assetName + ".obj"));
+        assertNotNull(getClass().getResource("/models/characters/" + assetName + "/" + assetName + ".mtl"));
+        assertNotNull(getClass().getResource("/models/characters/" + assetName + "/textures/000_00.png"));
+    }
+}
