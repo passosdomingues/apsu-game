@@ -1,7 +1,7 @@
 # Blender 4.5.5 LTS MTL File: '01_adapa_heroi.blend'
 # www.blender.org
 
-newmtl Material_0
+newmtl Material_0.002
 Ns 250.000000
 Ka 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000
@@ -11,7 +11,7 @@ d 1.000000
 illum 2
 map_Kd textures/000_00.png
 
-newmtl Material_0.001
+newmtl Material_0.003
 Ns 250.000000
 Ka 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000

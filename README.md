@@ -5,7 +5,7 @@
 [![Windows .exe](https://img.shields.io/badge/Windows-Download_.EXE_(Instalador_Completo)-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest)
 [![Linux .deb](https://img.shields.io/badge/Linux-Download_.DEB-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest)
 [![macOS .dmg](https://img.shields.io/badge/macOS-Download_.DMG-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/passosdomingues/apsu-game/releases/latest)
-[![Release v20261125](https://img.shields.io/badge/Versão-v20261125--213629-brightgreen?style=for-the-badge)](https://github.com/passosdomingues/apsu-game/releases/tag/v20261125-213629)
+[![Release v20261130](https://img.shields.io/badge/Versão-v20261130--115543-brightgreen?style=for-the-badge)](https://github.com/passosdomingues/apsu-game/releases/tag/v20261130-115543)
 
 ---
 
@@ -13,7 +13,7 @@
 
 <div align="center">
 
-# 🪟 [⬇️ CLIQUE AQUI PARA BAIXAR O INSTALADOR WINDOWS (.EXE)](https://github.com/passosdomingues/apsu-game/releases/download/v20261125-213629/apsu-game-v20261125-213629-windows-x64.exe)
+# 🪟 [⬇️ CLIQUE AQUI PARA BAIXAR O INSTALADOR WINDOWS (.EXE)](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-115543/apsu-game-v20261130-115543-windows-x64.exe)
 
 ### **Instalador Oficial para Windows 10 e Windows 11 (64-bit)**
 > ⚡ **Pronto para jogar (À prova de erros):** não requer instalação de Java nem configuração de variáveis de ambiente.  
@@ -21,11 +21,11 @@
 
 | Plataforma | Pacote / Formato | Tamanho | Requer Java? | Link de Download Direto |
 |---|---|---|---|---|
-| 🪟 **Windows 10 / 11 (64-bit)** | **`.exe` (Instalador Nativo)** | ~396 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .EXE Windows (Recomendado)](https://github.com/passosdomingues/apsu-game/releases/download/v20261125-213629/apsu-game-v20261125-213629-windows-x64.exe)** |
-| 🐧 **Linux (Ubuntu / Debian x64)** | **`.deb` (Pacote Debian)** | ~400 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DEB Linux](https://github.com/passosdomingues/apsu-game/releases/download/v20261125-213629/apsu-game-v20261125-213629-linux-x64.deb)** |
-| 🍎 **macOS Apple Silicon (M1–M4)** | **`.dmg` (Imagem de Disco)** | ~426 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DMG Apple Silicon](https://github.com/passosdomingues/apsu-game/releases/download/v20261125-213629/apsu-game-v20261125-213629-macos-arm64.dmg)** |
-| 🍎 **macOS Intel (x64)** | **`.dmg` (Imagem de Disco)** | ~429 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DMG macOS Intel](https://github.com/passosdomingues/apsu-game/releases/download/v20261125-213629/apsu-game-v20261125-213629-macos-x64.dmg)** |
-| ☕ **Multiplataforma (Qualquer OS)** | **`.jar` (Executável Java)** | ~16 MB | ✅ Sim (Java 21 LTS) | **[👉 Baixar .JAR Multiplataforma](https://github.com/passosdomingues/apsu-game/releases/download/v20261125-213629/apsu-game-v20261125-213629-windows-x64.jar)** |
+| 🪟 **Windows 10 / 11 (64-bit)** | **`.exe` (Instalador Nativo)** | ~417 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .EXE Windows (Recomendado)](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-115543/apsu-game-v20261130-115543-windows-x64.exe)** |
+| 🐧 **Linux (Ubuntu / Debian x64)** | **`.deb` (Pacote Debian)** | ~421 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DEB Linux](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-115543/apsu-game-v20261130-115543-linux-x64.deb)** |
+| 🍎 **macOS Apple Silicon (M1–M4)** | **`.dmg` (Imagem de Disco)** | ~449 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DMG Apple Silicon](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-115543/apsu-game-v20261130-115543-macos-arm64.dmg)** |
+| 🍎 **macOS Intel (x64)** | **`.dmg` (Imagem de Disco)** | ~451 MB | ❌ Não (JRE 21 embutido) | **[👉 Baixar .DMG macOS Intel](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-115543/apsu-game-v20261130-115543-macos-x64.dmg)** |
+| ☕ **Multiplataforma (Qualquer OS)** | **`.jar` (Executável Java)** | ~18 MB | ✅ Sim (Java 21 LTS) | **[👉 Baixar .JAR Multiplataforma](https://github.com/passosdomingues/apsu-game/releases/download/v20261130-115543/apsu-game-v20261130-115543-windows-x64.jar)** |
 
 </div>
 
@@ -39,26 +39,30 @@ Mergulhe nas profundezas do oceano primordial da mitologia suméria. Controle **
 
 <table>
   <tr>
-    <td align="center"><img src="docs/evolucao/gameplay/v20261118/01_menu_principal.png" width="340" alt="Menu Principal"/><br/><sub>Menu Principal — Adapa &amp; Enki</sub></td>
-    <td align="center"><img src="docs/evolucao/gameplay/v20261118/02_fase_1_aguas_claras.png" width="340" alt="Fase 1"/><br/><sub>Fase 1 — Águas Claras: Enki Guardião, Tabuleta 3D &amp; Corais</sub></td>
+    <td align="center"><img src="docs/evolucao/gameplay/v20261130/01_menu_principal.png" width="340" alt="Menu Principal"/><br/><sub>Menu Principal — Adapa &amp; Enki</sub></td>
+    <td align="center"><img src="docs/evolucao/gameplay/v20261130/02_fase_1_aguas_claras.png" width="340" alt="Fase 1"/><br/><sub>Fase 1 — Águas Claras: Enki Guardião, Tabuleta 3D &amp; Corais</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/evolucao/gameplay/v20261118/03_fase_2_cavernas_coral_navio.png" width="340" alt="Fase 2 — Navio e Baú"/><br/><sub>Fase 2 — Cavernas de Coral: Navio Naufragado, Baú &amp; Bolhas 3D</sub></td>
-    <td align="center"><img src="docs/evolucao/gameplay/v20261118/03_fase_2_dialogo_enki.png" width="340" alt="Fase 2 — Diálogo Enki"/><br/><sub>Fase 2 — Diálogo in-game com Enki Celestial &amp; Tabuleta Sagrada</sub></td>
+    <td align="center"><img src="docs/evolucao/gameplay/v20261130/03_fase_2_cavernas_coral_navio.png" width="340" alt="Fase 2 — Navio e Baú"/><br/><sub>Fase 2 — Naufrágio e poder de bolhas após abrir o baú</sub></td>
+    <td align="center"><img src="docs/evolucao/gameplay/v20261130/03_fase_2_dialogo_enki.png" width="340" alt="Fase 2 — Diálogo Enki"/><br/><sub>Fase 2 — Diálogo in-game com Enki Celestial &amp; Tabuleta Sagrada</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/evolucao/gameplay/v20261118/04_fase_3_correntes_abissais.png" width="340" alt="Fase 3"/><br/><sub>Fase 3 — Correntes Abissais: Enki Eremita, Tabuleta 3D &amp; Enguia</sub></td>
-    <td align="center"><img src="docs/evolucao/gameplay/v20261118/05_fase_4_abismo_vulcanico.png" width="340" alt="Fase 4"/><br/><sub>Fase 4 — Abismo Vulcânico: Portal Ativado 3D &amp; Magma</sub></td>
+    <td align="center"><img src="docs/evolucao/gameplay/v20261130/04_fase_3_correntes_abissais.png" width="340" alt="Fase 3"/><br/><sub>Fase 3 — Correntes Abissais: Enki Eremita, Tabuleta 3D &amp; Enguia</sub></td>
+    <td align="center"><img src="docs/evolucao/gameplay/v20261130/05_fase_4_abismo_vulcanico.png" width="340" alt="Fase 4"/><br/><sub>Fase 4 — Abismo Vulcânico: Portal Ativado 3D &amp; Magma</sub></td>
   </tr>
   <tr>
-    <td align="center" colspan="2"><img src="docs/evolucao/gameplay/v20261118/06_fase_5_templo_apsu_boss.png" width="700" alt="Fase 5 — Boss"/><br/><sub>Fase 5 — Templo de Apsu: Duelo Final contra Boss Kullullû com Disparo de Bolhas 3D</sub></td>
+    <td align="center" colspan="2"><img src="docs/evolucao/gameplay/v20261130/06_fase_5_templo_apsu_boss.png" width="700" alt="Fase 5 — Boss"/><br/><sub>Fase 5 — Templo de Apsu: duelo contra Kullullû com o poder de bolhas</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/evolucao/gameplay/v20261130/12_adapa_nado.png" width="340" alt="Adapa nadando"/><br/><sub>Adapa — nado e movimento da cauda</sub></td>
+    <td align="center"><img src="docs/evolucao/gameplay/v20261130/13_adapa_ataque.png" width="340" alt="Adapa atacando"/><br/><sub>Adapa — ataque com o tridente e bolhas</sub></td>
   </tr>
 </table>
 
 ### Adapa — Herói Atualizado (render 3D)
 
 <div align="center">
-  <img src="docs/evolucao/gameplay/v20261118/09_adapa_heroi_render.png" height="300" alt="Adapa — novo render 3D"/>
+  <img src="docs/evolucao/gameplay/v20261130/09_adapa_heroi_render.png" height="300" alt="Adapa — novo render 3D"/>
   <br/><sub>Adapa, o Apkallu — modelagem 3D por Wagner Donizete Gonçalves</sub>
 </div>
 

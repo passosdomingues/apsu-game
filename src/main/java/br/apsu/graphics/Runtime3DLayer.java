@@ -132,7 +132,9 @@ public final class Runtime3DLayer {
                     minY = Math.min(minY, tailRestPoints[i]);
                     maxY = Math.max(maxY, tailRestPoints[i]);
                 }
-                float tailRoot = minY + (maxY - minY) * 0.56f;
+                // Include more of the muscular tail in the stroke while easing
+                // the deformation out before it reaches the torso.
+                float tailRoot = minY + (maxY - minY) * 0.52f;
                 float tailRange = Math.max(0.001f, maxY - tailRoot);
                 for (int point = 0; point < tailWeights.length; point++) {
                     float y = tailRestPoints[point * 3 + 1];
@@ -170,22 +172,22 @@ public final class Runtime3DLayer {
             if (tailMesh != null) {
                 // A caudal needs to read at gameplay scale: the authored OBJ is
                 // a rigid mesh, so its rear half bends farther than the torso.
-                float amplitude = (float) ((34.0 + 18.0 * Math.max(0, speedRatio)) / meshScale
+                float amplitude = (float) ((42.0 + 24.0 * Math.max(0, speedRatio)) / meshScale
                     * (dying ? Math.max(0, 1.0 - deathProgress) : 1.0)
-                    * (1.0 + Math.max(0, thrust) * 0.18));
+                    * (1.0 + Math.max(0, thrust) * 0.12));
                 System.arraycopy(tailRestPoints, 0, tailWorkingPoints, 0, tailRestPoints.length);
-                double swimRate = 7.5 + Math.max(0, speedRatio) * 3.0;
+                double swimRate = 6.8 + Math.max(0, speedRatio) * 3.8;
                 for (int point = 0; point < tailWeights.length; point++) {
                     float weight = tailWeights[point];
                     int offset = point * 3;
-                    double phase = time * swimRate - weight * 1.7;
+                    double phase = time * swimRate - weight * 2.0;
                     double bend = weight * weight;
                     tailWorkingPoints[offset] = tailRestPoints[offset]
                         + (float) (Math.sin(phase) * amplitude * bend);
                     tailWorkingPoints[offset + 1] = tailRestPoints[offset + 1]
                         + (float) (Math.sin(phase - 0.7) * amplitude * 0.16 * bend);
                     tailWorkingPoints[offset + 2] = tailRestPoints[offset + 2]
-                        + (float) (Math.cos(phase) * amplitude * 0.34 * bend);
+                        + (float) (Math.cos(phase) * amplitude * 0.28 * bend);
                 }
                 tailMesh.getPoints().setAll(tailWorkingPoints);
             }
@@ -381,10 +383,11 @@ public final class Runtime3DLayer {
                 double attackLunge = thrust * 34.0 * facingSign;
                 double swimRate = 3.0 + hero.getCurrentSpeedRatio() * 3.5;
                 double swimBob = Math.sin(timeSeconds * swimRate) * (2.0 + speedRatio * 1.5);
-                double swimSway = Math.sin(timeSeconds * swimRate) * (2.4 + speedRatio * 1.8);
+                double swimSway = Math.sin(timeSeconds * swimRate) * (3.0 + speedRatio * 2.2);
+                double swimPitch = Math.sin(timeSeconds * swimRate - 0.65) * (1.2 + speedRatio * 1.6);
                 double attackLean = -thrust * 22.0 * facingSign;
                 double damageLean = damageRecoil * 9.0 * facingSign;
-                swimActor.bodyMotion.setAngle(swimSway + attackLean + damageLean);
+                swimActor.bodyMotion.setAngle(swimSway + swimPitch + attackLean + damageLean);
                 swimActor.node.setOpacity(1.0);
                 place(swimActor, heroX + attackLunge - damageRecoil * 18.0 * facingSign,
                     heroY + swimBob - damageRecoil * 4.0,
