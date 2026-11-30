@@ -203,12 +203,14 @@ public class GameContextIntegrationTest {
     }
 
     @Test
-    @DisplayName("Arena final posiciona o boss maior dentro da área visível")
-    void finalBossStartsLeftAndAboveItsPreviousPosition() {
+    @DisplayName("Arena final mantém o boss dentro da área visível e longe do HUD de ecolocalização")
+    void finalBossStartsClearOfEchoHudAndInsideArena() {
         context.startP5();
         BossEntity boss = context.getBoss();
 
-        assertEquals(1126, boss.getX() + BossEntity.BW / 2.0, 0.001);
+        assertEquals(854, boss.getX() + BossEntity.BW / 2.0, 0.1);
+        assertTrue(boss.getX() >= 600 && boss.getX() + BossEntity.BW < 1366,
+            "A hitbox inicial fica totalmente visível e mantém espaço para as travessias laterais");
         assertEquals(254, boss.getY() + BossEntity.BH / 2.0, 0.001);
         assertEquals(3800, BossEntity.RENDER_W);
         assertEquals(4600, BossEntity.RENDER_H);

@@ -78,6 +78,7 @@ public final class Runtime3DLayer {
         final Rotate pitch = new Rotate(0, Rotate.X_AXIS);
         final Rotate bodyMotion = new Rotate(0, Rotate.Z_AXIS);
         HeroRigMotion heroRigMotion;
+        RayWingMotion rayWingMotion;
         boolean usedThisFrame;
         Actor(String modelName, Group node, double targetWidth, double targetHeight, Color tint) {
             this.modelName = modelName;
@@ -196,6 +197,47 @@ public final class Runtime3DLayer {
         }
     }
 
+    /** Flexes the broad tips of the fused manta mesh without replacing its source asset. */
+    private static final class RayWingMotion {
+        private final TriangleMesh mesh;
+        private final float[] restPoints;
+        private final float[] workingPoints;
+        private final float[] weights;
+
+        RayWingMotion(Group node) {
+            MeshView view = node.getChildren().stream()
+                .filter(MeshView.class::isInstance).map(MeshView.class::cast).findFirst().orElse(null);
+            mesh = view != null && view.getMesh() instanceof TriangleMesh triangleMesh ? triangleMesh : null;
+            if (mesh == null) {
+                restPoints = workingPoints = weights = new float[0];
+                return;
+            }
+            restPoints = mesh.getPoints().toArray(null);
+            workingPoints = new float[restPoints.length];
+            weights = new float[restPoints.length / 3];
+            float wingSpan = 1.0f;
+            for (int i = 0; i < restPoints.length; i += 3) wingSpan = Math.max(wingSpan, Math.abs(restPoints[i]));
+            for (int point = 0; point < weights.length; point++) {
+                float spread = Math.abs(restPoints[point * 3]) / wingSpan;
+                float t = Math.max(0.0f, Math.min(1.0f, (spread - 0.18f) / 0.76f));
+                weights[point] = t * t * (3.0f - 2.0f * t);
+            }
+        }
+
+        void update(double time) {
+            if (mesh == null) return;
+            System.arraycopy(restPoints, 0, workingPoints, 0, restPoints.length);
+            double flap = Math.sin(time * 5.2);
+            for (int point = 0; point < weights.length; point++) {
+                int offset = point * 3;
+                float weight = weights[point];
+                workingPoints[offset + 1] += (float) (flap * 0.38 * weight);
+                workingPoints[offset + 2] += (float) (Math.cos(time * 5.2 - 0.65) * 0.10 * weight);
+            }
+            mesh.getPoints().setAll(workingPoints);
+        }
+    }
+
     public Runtime3DLayer() {
         AmbientLight ambient = new AmbientLight(Color.color(0.72, 0.78, 0.88));
         world.getChildren().add(ambient);
@@ -286,6 +328,10 @@ public final class Runtime3DLayer {
                 Actor enemyActor = actor(id < ENEMY_IDS.length ? ENEMY_IDS[id] : "enemy-" + id,
                     modelName(type.getStaticSprite()), type.getWidth() * 2.0, type.getHeight() * 2.0);
                 if (enemyActor != null) {
+                    if (enemyActor.rayWingMotion != null) {
+                        enemyActor.rayWingMotion.update(timeSeconds);
+                        enemyActor.bodyMotion.setAngle(Math.sin(timeSeconds * 5.2) * 4.5);
+                    }
                     if (enemy.isDying()) {
                         double deathProg = enemy.getDeathProgress();
                         enemyActor.node.setOpacity(Math.max(0.0, 1.0 - deathProg));
@@ -422,10 +468,23 @@ public final class Runtime3DLayer {
 
         BossEntity boss = context.getBoss();
         if (state == GameContext.State.P5 && boss != null && !secondaryElementsDisabled) {
-            Actor bossActor = actor("boss", "characters/02_kullullu_boss", 360, 520);
+            Actor bossActor = actor("boss", "characters/02_kullullu_boss", 290, 420);
             if (bossActor != null) {
                 double bodyX = boss.getX() + BossEntity.BW / 2.0;
                 double bodyY = boss.getY() + BossEntity.BH / 2.0;
+                double phaseRate = switch (boss.getCombatPhase()) {
+                    case OBSIDIANA_FRIA -> 1.1;
+                    case FUSAO_VULCANICA -> 1.8;
+                    case FURIA_DE_APSU -> 2.8;
+                };
+                double phaseTilt = switch (boss.getCombatPhase()) {
+                    case OBSIDIANA_FRIA -> 2.5;
+                    case FUSAO_VULCANICA -> 6.0;
+                    case FURIA_DE_APSU -> 10.0;
+                };
+                double attackWindup = boss.isAttackTelegraphing(context.getNanoTime())
+                    ? boss.getAttackTelegraphProgress(context.getNanoTime()) : 0.0;
+                bossActor.bodyMotion.setAngle(Math.sin(timeSeconds * phaseRate) * phaseTilt - attackWindup * 12.0);
                 place(bossActor, bodyX, bodyY, 0.5, timeSeconds, 90);
             }
         }
@@ -572,10 +631,12 @@ public final class Runtime3DLayer {
                 modelTemplates.put(modelName, template);
             }
             boolean animateHeroMeshes = "hero-swim".equals(id) && HERO_MODEL.equals(modelName);
+            boolean animateRayWings = "11_arraiao_abissal".equals(modelName);
             ObjModelLoader.Model model = ObjModelLoader.instance(template, targetWidth, targetHeight, tint,
-                animateHeroMeshes);
+                animateHeroMeshes || animateRayWings);
             Actor loaded = new Actor(modelName, model.node(), targetWidth, targetHeight, tint);
             if (animateHeroMeshes) loaded.heroRigMotion = new HeroRigMotion(loaded.node, targetHeight);
+            if (animateRayWings) loaded.rayWingMotion = new RayWingMotion(loaded.node);
             loaded.node.setVisible(false);
             actorsById.put(id, loaded);
             (modelName.startsWith("scenery/") ? scenery : actors).getChildren().add(loaded.node);

@@ -30,6 +30,9 @@ public class BossEntity {
 
     private int variant; // 0=Base, 1=Glacial, 2=Tóxico
     private double x, y;
+    private final double anchorX;
+    private double motionTime;
+    private double lastPositionTime = Double.NaN;
     private int hp, maxHp;
     private long lastShotTime;
     private CombatPhase combatPhase = CombatPhase.OBSIDIANA_FRIA;
@@ -46,6 +49,7 @@ public class BossEntity {
     public BossEntity(int variant, double startX, double startY) {
         this.variant = variant;
         this.x = startX;
+        this.anchorX = startX;
         this.y = startY;
         this.maxHp = HP_BY_VAR[Math.min(variant, HP_BY_VAR.length - 1)];
         this.hp = maxHp;
@@ -53,9 +57,35 @@ public class BossEntity {
     }
 
     public void updatePosition(double time, double screenHeight) {
-        double spd = SPD_MULT[Math.min(variant, SPD_MULT.length - 1)];
-        double targetY = screenHeight / 2.0 - BH / 2.0 - 130.0 + Math.sin(time * 1.2 * spd) * 28.0;
-        this.y = Math.max(20.0, Math.min(screenHeight - BH - 20.0, targetY));
+        updatePosition(time, 1366.0, screenHeight, false);
+    }
+
+    /** Movimento legível por estágio; durante o aviso, mantém o alvo estável. */
+    public void updatePosition(double time, double screenWidth, double screenHeight, boolean attackTelegraphing) {
+        if (Double.isNaN(lastPositionTime)) motionTime = time;
+        else if (!attackTelegraphing) motionTime += Math.max(0.0, Math.min(0.05, time - lastPositionTime));
+        lastPositionTime = time;
+        double centerY = screenHeight / 2.0 - BH / 2.0 - 130.0;
+        double xRange;
+        double yRange;
+        double xRate;
+        double yRate;
+        switch (combatPhase) {
+            case OBSIDIANA_FRIA -> {
+                xRange = 18.0; yRange = 28.0; xRate = 0.65; yRate = 1.2;
+            }
+            case FUSAO_VULCANICA -> {
+                xRange = 62.0; yRange = 70.0; xRate = 1.05; yRate = 1.8;
+            }
+            case FURIA_DE_APSU -> {
+                xRange = 112.0; yRange = 112.0; xRate = 1.7; yRate = 2.7;
+            }
+            default -> throw new IllegalStateException("Estágio de combate sem movimento: " + combatPhase);
+        }
+        double rightBound = Math.max(650.0, screenWidth - BW - 30.0);
+        this.x = Math.max(650.0, Math.min(rightBound, anchorX + Math.sin(motionTime * xRate) * xRange));
+        this.y = Math.max(20.0, Math.min(screenHeight - BH - 20.0,
+            centerY + Math.sin(motionTime * yRate) * yRange));
     }
 
     public void takeDamage(int dmg) {

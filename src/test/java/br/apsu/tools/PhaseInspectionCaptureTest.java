@@ -128,6 +128,14 @@ public class PhaseInspectionCaptureTest {
                 context.startP1();
                 advance(context, renderer, gc, uiGc, 60);
                 saveNode(root, canvas, "02_fase_1_inicio.png");
+                if (Boolean.getBoolean("apsu.captureSequence")) {
+                    Path phase1Dir = OUT_DIR.resolve("fase1-aguas-claras-frame-a-frame");
+                    Files.createDirectories(phase1Dir);
+                    context.showAlert("");
+                    context.getHero().resetPosition(500, 300);
+                    context.getCamera().setX(0);
+                    captureFrames(context, renderer, gc, uiGc, root, canvas, phase1Dir, 0, 120);
+                }
 
                 // Revisão de poses: mesmas coordenadas e fundo para comparar o ciclo inteiro.
                 context.getCamera().setX(0);
@@ -271,16 +279,33 @@ public class PhaseInspectionCaptureTest {
                 context.advanceOverlay();
                 context.advanceOverlay();
                 context.advanceOverlay();
+                dismissPresentation(context);
 
                 // 8. Fase 3: Correntes Abissais
                 context.startP3();
+                context.showAlert("");
                 advance(context, renderer, gc, uiGc, 60);
                 saveNode(root, canvas, "08_fase_3_correntes_abissais.png");
+                if (Boolean.getBoolean("apsu.captureSequence")) {
+                    Path phase3Dir = OUT_DIR.resolve("fase3-correntes-frame-a-frame");
+                    Files.createDirectories(phase3Dir);
+                    context.getHero().resetPosition(780, 300);
+                    context.getCamera().setX(700);
+                    captureFrames(context, renderer, gc, uiGc, root, canvas, phase3Dir, 0, 120);
+                }
 
                 // 9. Fase 4: Abismo Vulcânico (Início e Fundo)
                 context.startP4();
+                context.showAlert("");
                 advance(context, renderer, gc, uiGc, 60);
                 saveNode(root, canvas, "09_fase_4_abismo_vulcanico.png");
+                if (Boolean.getBoolean("apsu.captureSequence")) {
+                    Path phase4Dir = OUT_DIR.resolve("fase4-abismo-vulcanico-frame-a-frame");
+                    Files.createDirectories(phase4Dir);
+                    context.getHero().resetPosition(120, 300);
+                    context.getCamera().setX(0);
+                    captureFrames(context, renderer, gc, uiGc, root, canvas, phase4Dir, 0, 180);
+                }
 
                 // 10. Fase 4: Projéteis com Bola de Lava 3D
                 context.getHero().setX(1800);
@@ -290,10 +315,49 @@ public class PhaseInspectionCaptureTest {
 
                 // 11. Fase 5: Templo de Apsu e Boss Kullullû com Telegraph e Bolas de Lava 3D
                 context.startP5();
+                context.showAlert("");
+                context.getHero().setHasBubblePower(true);
+                context.getHero().heal(10.0);
+                context.getProjectiles().clear();
+                if (context.getBoss() != null) {
+                    context.getBoss().setLastShotTime(context.getNanoTime() + 5_000_000_000L);
+                }
                 advance(context, renderer, gc, uiGc, 60);
                 if (context.getBoss() != null) {
                     context.getBoss().takeDamage(3); // Ativa Fusão Vulcânica / Fase 2
                 }
+                if (Boolean.getBoolean("apsu.captureSequence")) {
+                    Path phase5Dir = OUT_DIR.resolve("fase5-kullullu-frame-a-frame");
+                    Files.createDirectories(phase5Dir);
+                    context.getHero().resetPosition(100, 300);
+                    context.getHero().setHasBubblePower(true);
+                    captureFrames(context, renderer, gc, uiGc, root, canvas,
+                        phase5Dir.resolve("01-obsidiana-fria"), 0, 120);
+                    context.getBoss().takeDamage(18);
+                    advance(context, renderer, gc, uiGc, 1);
+                    captureFrames(context, renderer, gc, uiGc, root, canvas,
+                        phase5Dir.resolve("02-fusao-vulcanica"), 0, 120);
+                    context.getBoss().takeDamage(21);
+                    advance(context, renderer, gc, uiGc, 1);
+                    captureFrames(context, renderer, gc, uiGc, root, canvas,
+                        phase5Dir.resolve("03-furia-de-apsu"), 0, 120);
+                    context.setState(GameContext.State.OVER);
+                    renderer.render(gc, uiGc, context, W, H);
+                    saveNode(root, canvas, "12_game_over.png");
+                    context.setState(GameContext.State.WIN);
+                    renderer.render(gc, uiGc, context, W, H);
+                    saveNode(root, canvas, "13_vitoria.png");
+                }
+                context.startP5();
+                context.showAlert("");
+                context.getHero().setHasBubblePower(true);
+                context.getHero().heal(10.0);
+                context.getProjectiles().clear();
+                if (context.getBoss() != null) {
+                    context.getBoss().setLastShotTime(context.getNanoTime() + 5_000_000_000L);
+                }
+                advance(context, renderer, gc, uiGc, 60);
+                if (context.getBoss() != null) context.getBoss().takeDamage(3);
                 context.getProjectiles().add(new Projectile(Projectile.Type.BOSS_BULLET, 1100, 380, -4.5, 0, 1.5, true));
                 advance(context, renderer, gc, uiGc, 40);
                 saveNode(root, canvas, "11_fase_5_boss_kullullu.png");
@@ -331,9 +395,22 @@ public class PhaseInspectionCaptureTest {
         }
     }
 
+    private static void dismissPresentation(GameContext context) {
+        for (int attempt = 0; attempt < 4; attempt++) {
+            if (context.getCutsceneController().isActive()) {
+                context.getCutsceneController().skip(context.getHero().getX());
+            } else if (context.isOverlayActive()) {
+                context.onKey(javafx.scene.input.KeyCode.X);
+            } else {
+                return;
+            }
+        }
+    }
+
     private int captureFrames(GameContext context, RenderEngine renderer, GraphicsContext gc,
                               GraphicsContext uiGc, StackPane root, Canvas canvas,
                               Path sequenceDir, int firstFrame, int count) throws Exception {
+        Files.createDirectories(sequenceDir);
         long stepNanos = 1_000_000_000L / 60L;
         for (int i = 0; i < count; i++) {
             long now = context.getNanoTime() + stepNanos;

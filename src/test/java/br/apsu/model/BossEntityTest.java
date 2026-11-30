@@ -76,6 +76,48 @@ public class BossEntityTest {
     }
 
     @Test
+    @DisplayName("Kullullû amplia deslocamentos por estágio e segura a posição durante o telegraph")
+    void bossMovementEscalatesAndFreezesDuringAttackTelegraph() {
+        double[] spans = new double[3];
+        for (int stage = 0; stage < 3; stage++) {
+            BossEntity boss = new BossEntity(0, 900, 184);
+            if (stage == 1) {
+                boss.takeDamage(21);
+                assertTrue(boss.updateCombatPhase(1));
+            } else if (stage == 2) {
+                boss.takeDamage(42);
+                assertTrue(boss.updateCombatPhase(2));
+            }
+            double minX = Double.POSITIVE_INFINITY;
+            double maxX = Double.NEGATIVE_INFINITY;
+            for (int frame = 0; frame <= 480; frame++) {
+                boss.updatePosition(frame / 60.0, 1366, 768, false);
+                minX = Math.min(minX, boss.getX());
+                maxX = Math.max(maxX, boss.getX());
+            }
+            spans[stage] = maxX - minX;
+        }
+        assertTrue(spans[1] > spans[0] + 35, "A Fusão Vulcânica deve varrer mais espaço que a Obsidiana Fria");
+        assertTrue(spans[2] > spans[1] + 35, "A Fúria de Apsu deve ser o padrão mais móvel");
+
+        BossEntity boss = new BossEntity(0, 900, 184);
+        boss.takeDamage(42);
+        boss.updateCombatPhase(1);
+        for (int frame = 0; frame <= 120; frame++) boss.updatePosition(frame / 60.0, 1366, 768, false);
+        long start = 20_000_000_000L;
+        boss.startAttackTelegraph(start, 300, 300);
+        boss.updatePosition(2.02, 1366, 768, true);
+        double frozenX = boss.getX();
+        double frozenY = boss.getY();
+        boss.updatePosition(2.60, 1366, 768, true);
+        assertEquals(frozenX, boss.getX(), 0.001);
+        assertEquals(frozenY, boss.getY(), 0.001);
+        boss.updatePosition(2.62, 1366, 768, false);
+        assertTrue(Math.abs(boss.getX() - frozenX) < 10.0,
+            "O boss retoma o movimento sem salto após o telegrafo");
+    }
+
+    @Test
     @DisplayName("US-002: Constante de dano de contato do Boss")
     void testBossContactDamageConstant() {
         // Dano de contato >= dano de colisão do inimigo comum (0.5 no facil) e < 25% do HP max do heroi (ex: 5.0 * 0.25 = 1.25)

@@ -666,8 +666,9 @@ public class GameContext {
         // código futuro que assuma camera.getX()==0 durante a arena do boss.
         camera.setX(0);
 
-        // The boss owns the right side of the arena with a visible margin.
-        boss = new BossEntity(0, 1366 - BossEntity.BW - 110, 768 / 2.0 - BossEntity.BH / 2 - 130);
+        // Keep the full 3D silhouette clear of the top-right echo HUD and
+        // give its phase-based lateral patterns room on both sides.
+        boss = new BossEntity(0, 1366 * 0.53, 768 / 2.0 - BossEntity.BH / 2 - 130);
         boss.setLastShotTime(nanoTime);
 
         hero.beginPhaseAt(80, 768 / 2.0 - HeroEntity.HH / 2);
@@ -937,7 +938,7 @@ public class GameContext {
 
         if (boss != null && !boss.isDead()) {
             double t = nanoTime / 1_000_000_000.0;
-            boss.updatePosition(t, 768);
+            boss.updatePosition(t, 1366, 768, boss.isAttackTelegraphing(nanoTime));
             if (boss.updateCombatPhase(nanoTime)) {
                 camera.applyShake(12, 260_000_000L, nanoTime);
                 particleSystem.addBurst(boss.getX() + BossEntity.BW / 2, boss.getY() + BossEntity.BH / 2, Color.ORANGERED);
