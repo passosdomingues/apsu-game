@@ -62,7 +62,16 @@ public class HeroEntity {
     }
     public void resetDying() { this.dying = false; this.deathTimer = 0.0; }
     public double getDeathProgress() { return dying ? Math.min(1.0, deathTimer / DEATH_DURATION) : 0.0; }
-    public void updateDeath(double dt) { if (dying) { deathTimer += dt; y += 1.2; vy = 0.6; } }
+    public void updateDeath(double dt) {
+        if (!dying) return;
+        double step = Math.max(0.0, Math.min(0.1, dt));
+        prevX = x;
+        prevY = y;
+        deathTimer = Math.min(DEATH_DURATION, deathTimer + step);
+        y += 72.0 * step;
+        vx = 0.0;
+        vy = 72.0;
+    }
 
     /** Repositions at a phase transition while preserving HP and unlocked powers. */
     public void beginPhaseAt(double startX, double startY) {
