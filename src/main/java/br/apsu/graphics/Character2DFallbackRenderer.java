@@ -74,7 +74,7 @@ public final class Character2DFallbackRenderer {
     /**
      * Renderiza um inimigo como sprite 2D.
      */
-    public static void renderEnemy(GraphicsContext gc, EnemyEntity enemy,
+    public static void renderEnemy(GraphicsContext gc, GameContext ctx, EnemyEntity enemy,
                                   double screenX, double y) {
         if (enemy == null || (!enemy.isAlive() && !enemy.isDying())) return;
         String spritePath = enemy.getType().getStaticSprite();
@@ -84,10 +84,25 @@ public final class Character2DFallbackRenderer {
         double targetW = enemy.getType().getWidth() * 2.0;
         double targetH = enemy.getType().getHeight() * 2.0;
 
-        double drawX = screenX + enemy.getType().getWidth() / 2.0 - targetW / 2.0;
-        double drawY = y + enemy.getType().getHeight() / 2.0 - targetH / 2.0;
+        boolean enemyIsRightOfHero = ctx != null && ctx.getHero() != null
+            && enemy.getWorldX() + enemy.getType().getWidth() / 2.0
+                > ctx.getHero().getX() + HeroEntity.HW / 2.0;
+        boolean mirror = EnemyFacing.shouldMirrorSprite(enemy.getType(), enemyIsRightOfHero);
+        double scale = Math.min(targetW / img.getWidth(), targetH / img.getHeight());
+        double drawW = img.getWidth() * scale;
+        double drawH = img.getHeight() * scale;
+        double drawX = screenX + enemy.getType().getWidth() / 2.0 - drawW / 2.0;
+        double drawY = y + enemy.getType().getHeight() / 2.0 - drawH / 2.0;
 
-        gc.drawImage(img, drawX, drawY, targetW, targetH);
+        gc.save();
+        if (mirror) {
+            gc.translate(drawX + drawW, drawY);
+            gc.scale(-1, 1);
+            gc.drawImage(img, 0, 0, drawW, drawH);
+        } else {
+            gc.drawImage(img, drawX, drawY, drawW, drawH);
+        }
+        gc.restore();
     }
 
     /**

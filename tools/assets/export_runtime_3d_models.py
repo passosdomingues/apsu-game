@@ -234,7 +234,6 @@ def simplify_runtime_meshes(model_name, scene):
         "05_guardiao_coral_vivo": 0.50,
         "05_guardiao_lamassu_aquatico": 0.50,
         "05_guardiao_oraculo_correntes": 0.50,
-        "04_peixe_sombrio_inimigo": 0.45,
         "11_arraiao_abissal": 0.55,
         "08_recifes_e_cardume_elemento-cenario": 0.16,
         "16_corrente_abissal_3d": 0.12,

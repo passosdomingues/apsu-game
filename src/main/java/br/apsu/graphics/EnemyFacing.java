@@ -12,12 +12,18 @@ final class EnemyFacing {
     /** @param enemyIsRightOfHero true when the enemy is to the hero's right. */
     static double yawTowardHero(EnemyType type, boolean enemyIsRightOfHero) {
         return switch (type) {
-            // These meshes were authored with their nose pointing toward -X.
-            case PEIXE -> enemyIsRightOfHero ? TURNED_YAW : DEFAULT_YAW;
-            // These meshes were authored with their nose pointing toward +X.
-            case ENGUIA, ARRAIAO, LEVIATA -> enemyIsRightOfHero ? DEFAULT_YAW : TURNED_YAW;
+            // These meshes face +X. Turn them toward the hero on either side.
+            case PEIXE, ENGUIA, ARRAIAO, LEVIATA -> enemyIsRightOfHero ? DEFAULT_YAW : TURNED_YAW;
             // Radial/forward-facing meshes have no left/right profile to flip.
             case MEDUSA, CARANGUEJO, POLVO_ABISSAL -> DEFAULT_YAW;
+        };
+    }
+
+    /** Mirrors side-view fallback sprites whose authored nose points toward +X. */
+    static boolean shouldMirrorSprite(EnemyType type, boolean enemyIsRightOfHero) {
+        return switch (type) {
+            case PEIXE, ENGUIA, ARRAIAO, LEVIATA -> enemyIsRightOfHero;
+            case MEDUSA, CARANGUEJO, POLVO_ABISSAL -> false;
         };
     }
 }

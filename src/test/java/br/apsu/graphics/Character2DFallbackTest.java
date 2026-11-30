@@ -54,6 +54,8 @@ public class Character2DFallbackTest {
         // 2. Tipos de Inimigos
         for (EnemyType enemyType : EnemyType.values()) {
             assertNotNull(enemyType.getStaticSprite(), "Sprite path do inimigo não deve ser nulo");
+            assertFalse(enemyType.getStaticSprite().contains("legacy"),
+                "O runtime não pode apontar para sprites arquivados: " + enemyType);
             try (InputStream is = getClass().getResourceAsStream("/" + enemyType.getStaticSprite())) {
                 assertNotNull(is, "Sprite faltante para o inimigo: " + enemyType.getStaticSprite());
             } catch (Exception e) {

@@ -68,7 +68,7 @@ class ObjModelLoaderTest {
         for (String modelName : new String[]{
             "characters/01_adapa_heroi",
             "characters/02_kullullu_boss",
-            "characters/04_peixe_sombrio_inimigo",
+            "characters/peixe_sombrio_meshy",
             "scenery/06_bau_tesouro_elemento-cenario",
             "scenery/07_navio_naufragado_elemento-cenario"
         }) {

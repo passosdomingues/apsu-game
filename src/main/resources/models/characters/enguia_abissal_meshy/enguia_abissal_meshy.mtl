@@ -1,0 +1,8 @@
+newmtl enguia_abissal_meshy_material
+Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.180000 0.180000 0.180000
+Ns 32.000000
+d 1.000000
+illum 2
+map_Kd textures/000_00.png

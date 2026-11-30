@@ -5,15 +5,17 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("Orientação frontal dos inimigos 3D")
 class EnemyFacingTest {
     @Test
-    @DisplayName("Eixos de cabeça opostos encaram o herói dos dois lados")
+    @DisplayName("Inimigos direcionais encaram o herói dos dois lados")
     void directionalEnemiesTurnTowardHero() {
         // O yaw 54 preserva o eixo local; 234 aplica o giro horizontal de 180°.
-        assertEquals(234.0, EnemyFacing.yawTowardHero(EnemyType.PEIXE, true));
-        assertEquals(54.0, EnemyFacing.yawTowardHero(EnemyType.PEIXE, false));
+        assertEquals(54.0, EnemyFacing.yawTowardHero(EnemyType.PEIXE, true));
+        assertEquals(234.0, EnemyFacing.yawTowardHero(EnemyType.PEIXE, false));
         assertEquals(54.0, EnemyFacing.yawTowardHero(EnemyType.ARRAIAO, true));
         assertEquals(234.0, EnemyFacing.yawTowardHero(EnemyType.ARRAIAO, false));
         assertEquals(54.0, EnemyFacing.yawTowardHero(EnemyType.ENGUIA, true));
@@ -26,5 +28,13 @@ class EnemyFacingTest {
         assertEquals(54.0, EnemyFacing.yawTowardHero(EnemyType.MEDUSA, true));
         assertEquals(54.0, EnemyFacing.yawTowardHero(EnemyType.CARANGUEJO, false));
         assertEquals(54.0, EnemyFacing.yawTowardHero(EnemyType.POLVO_ABISSAL, true));
+    }
+
+    @Test
+    void sideViewFallbackTurnsDirectionalEnemiesTowardTheHero() {
+        assertTrue(EnemyFacing.shouldMirrorSprite(EnemyType.PEIXE, true));
+        assertFalse(EnemyFacing.shouldMirrorSprite(EnemyType.PEIXE, false));
+        assertTrue(EnemyFacing.shouldMirrorSprite(EnemyType.ENGUIA, true));
+        assertFalse(EnemyFacing.shouldMirrorSprite(EnemyType.MEDUSA, true));
     }
 }
