@@ -55,10 +55,10 @@ FORCA = 1.0                # multiplica todas as amplitudes dos ossos
 INVERTER = 1
 
 # Ângulos em graus
-CURL_CAUDA = [12, 20, 28, 36]       # recolhimento da cauda na preparação (vai para frente)
-CHICOTE_CAUDA = [10, 20, 34, 48]    # posição final da cauda no impulso (vai para trás)
-OFFSET_NADO = [5, 8, 11, 14]        # cauda ligeiramente para trás durante o nado
-AMP_NADO = [8, 16, 24, 32]          # amplitude da ondulação no nado
+CURL_CAUDA = [8, 14, 20, 27]        # recolhimento controlado na preparação
+CHICOTE_CAUDA = [7, 14, 24, 34]     # impulso forte, sem estalo exagerado na ponta
+OFFSET_NADO = [3, 5, 7, 9]          # cauda discretamente alinhada durante o nado
+AMP_NADO = [5, 10, 16, 23]          # onda progressiva e regular no nado
 DEFASAGEM_CAUDA = 0.9               # atraso da onda entre ossos (rad)
 INCLINACAO_PREP = -8                # quadril na preparação
 INCLINACAO_NADO = 45                # quadril durante o nado, sem tombar demais o tronco
@@ -208,6 +208,12 @@ def main():
         if MOVER_PARA_FRENTE:
             arm.location = base_loc + frente_mundo * p["pos"]
             arm.keyframe_insert("location", frame=f)
+
+    # As poses já contêm easing calculado por quadro; interpolação Bezier
+    # automática podia passar além delas e criar pequenos trancos.
+    for fc in acao.fcurves:
+        for keyframe in fc.keyframe_points:
+            keyframe.interpolation = "LINEAR"
 
     # marcadores de fase
     scn.timeline_markers.clear()

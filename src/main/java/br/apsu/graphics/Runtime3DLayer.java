@@ -99,6 +99,9 @@ public final class Runtime3DLayer {
         private final double meshScale;
         private final MeshView trident;
         private final Rotate tridentArc;
+        private double lastMotionTime = Double.NaN;
+        private double swimPhase;
+        private double smoothedSpeedRatio;
 
         HeroRigMotion(Group actor, double targetHeight) {
             meshScale = Math.max(0.001, Math.abs(actor.getScaleX()));
@@ -169,18 +172,26 @@ public final class Runtime3DLayer {
 
         void update(double time, double speedRatio, double thrust, double facing,
                     boolean dying, double deathProgress) {
+            double delta = Double.isNaN(lastMotionTime) ? 1.0 / 60.0
+                : Math.max(0.0, Math.min(0.05, time - lastMotionTime));
+            lastMotionTime = time;
+            double targetSpeed = Math.max(0.0, Math.min(1.0, speedRatio));
+            double smoothing = 1.0 - Math.exp(-delta / 0.32);
+            smoothedSpeedRatio += (targetSpeed - smoothedSpeedRatio) * smoothing;
+            double stroke = smoothStep(Math.max(0.0, Math.min(1.0, smoothedSpeedRatio / 0.68)));
+            double swimRate = 1.8 + 2.8 * stroke;
+            swimPhase += swimRate * delta;
             if (tailMesh != null) {
-                // A caudal needs to read at gameplay scale: the authored OBJ is
-                // a rigid mesh, so its rear half bends farther than the torso.
-                float amplitude = (float) ((42.0 + 24.0 * Math.max(0, speedRatio)) / meshScale
+                // Keep phase continuous while speed changes. Multiplying absolute
+                // time by a changing rate caused visible frequency jumps on release.
+                float amplitude = (float) ((2.5 + 29.0 * stroke) / meshScale
                     * (dying ? Math.max(0, 1.0 - deathProgress) : 1.0)
                     * (1.0 + Math.max(0, thrust) * 0.12));
                 System.arraycopy(tailRestPoints, 0, tailWorkingPoints, 0, tailRestPoints.length);
-                double swimRate = 6.8 + Math.max(0, speedRatio) * 3.8;
                 for (int point = 0; point < tailWeights.length; point++) {
                     float weight = tailWeights[point];
                     int offset = point * 3;
-                    double phase = time * swimRate - weight * 2.0;
+                    double phase = swimPhase - weight * 2.0;
                     double bend = weight * weight;
                     tailWorkingPoints[offset] = tailRestPoints[offset]
                         + (float) (Math.sin(phase) * amplitude * bend);
@@ -196,6 +207,11 @@ public final class Runtime3DLayer {
                 trident.setTranslateX(thrust * 44.0 * facing / meshScale);
                 trident.setTranslateY(thrust * -10.0 / meshScale);
             }
+        }
+
+        double swimPhase() { return swimPhase; }
+        double swimStrength() {
+            return smoothStep(Math.max(0.0, Math.min(1.0, smoothedSpeedRatio / 0.68)));
         }
     }
 
@@ -381,10 +397,14 @@ public final class Runtime3DLayer {
                     hero.getInterpolatedX(alpha) / 4000.0, timeSeconds, facingYaw, deathProgress * 80.0 * facingSign);
             } else {
                 double attackLunge = thrust * 34.0 * facingSign;
-                double swimRate = 3.0 + hero.getCurrentSpeedRatio() * 3.5;
-                double swimBob = Math.sin(timeSeconds * swimRate) * (2.0 + speedRatio * 1.5);
-                double swimSway = Math.sin(timeSeconds * swimRate) * (3.0 + speedRatio * 2.2);
-                double swimPitch = Math.sin(timeSeconds * swimRate - 0.65) * (1.2 + speedRatio * 1.6);
+                double swimStrength = swimActor.heroRigMotion != null
+                    ? swimActor.heroRigMotion.swimStrength()
+                    : smoothStep(Math.max(0.0, Math.min(1.0, speedRatio / 0.68)));
+                double swimPhase = swimActor.heroRigMotion != null
+                    ? swimActor.heroRigMotion.swimPhase() : timeSeconds * 2.4;
+                double swimBob = Math.sin(swimPhase) * (0.8 + swimStrength * 0.9);
+                double swimSway = Math.sin(swimPhase) * (1.2 + swimStrength * 1.4);
+                double swimPitch = Math.sin(swimPhase - 0.65) * (0.6 + swimStrength * 1.0);
                 double attackLean = -thrust * 22.0 * facingSign;
                 double damageLean = damageRecoil * 9.0 * facingSign;
                 swimActor.bodyMotion.setAngle(swimSway + swimPitch + attackLean + damageLean);

@@ -46,7 +46,7 @@ FORCA = 1.0             # multiplica todas as amplitudes (0.5 = mais suave, 1.5 
 NORMAL_ONDA = (0.0, 1.0, 0.0)
 
 # Amplitudes em graus (antes de multiplicar por FORCA)
-AMP_CAUDA = [11, 18, 27, 38]     # tail_1 ... tail_4 (cresce até a ponta)
+AMP_CAUDA = [2, 4, 6, 9]         # cauda em repouso, com onda lenta e discreta
 DEFASAGEM_CAUDA = 0.9            # radianos de atraso entre ossos (a onda "viaja")
 AMP_QUADRIL = 3
 AMP_COLUNA = 2
@@ -225,7 +225,9 @@ def animar(arm):
     def rad(g):
         return math.radians(g * FORCA)
 
-    passo = 4
+    # Amostrar cada frame evita que as curvas Bezier inventem acelerações
+    # entre poses distantes durante um movimento que deveria ser periódico.
+    passo = 1
     quadros = list(range(1, QUADROS + 2, passo))
     if quadros[-1] != QUADROS + 1:
         quadros.append(QUADROS + 1)
@@ -265,6 +267,8 @@ def animar(arm):
     # loop perfeito
     try:
         for fc in acao.fcurves:
+            for keyframe in fc.keyframe_points:
+                keyframe.interpolation = "LINEAR"
             fc.modifiers.new("CYCLES")
     except Exception as e:
         print("Não consegui adicionar modificador Cycles (a animação ainda funciona):", e)
