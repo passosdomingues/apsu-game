@@ -35,6 +35,8 @@ import javafx.scene.text.TextAlignment;
  */
 public class VirtualKeyboardOverlay {
 
+    private enum HeroDemoPose { IDLE, SWIM, ATTACK }
+
     // Paleta de cores imutáveis reutilizáveis (Zero-Alloc)
     private static final Color PANEL_BG = Palette.rgb(3, 12, 28, 0.82);
     private static final Color PANEL_BORDER = Palette.rgb(0, 180, 240, 0.45);
@@ -328,7 +330,7 @@ public class VirtualKeyboardOverlay {
                 // Passo 0: NAVEGAÇÃO — Adapa nada ondulando suavemente e avança
                 double swimOffset = Math.sin(progress * Math.PI * 4.0) * 45.0;
                 double waveY = Math.cos(progress * Math.PI * 4.0) * 12.0;
-                drawMiniAdapa(gc, heroX + swimOffset, heroY + waveY, true, false, timeSeconds);
+                drawMiniAdapa(gc, heroX + swimOffset, heroY + waveY, true, HeroDemoPose.SWIM, timeSeconds);
 
                 // Estelas de água
                 gc.setStroke(Palette.rgb(0, 200, 255, 0.4));
@@ -338,7 +340,7 @@ public class VirtualKeyboardOverlay {
             }
             case 1 -> {
                 // Passo 1: ECOLOCALIZAÇÃO — Adapa parado emitindo anéis dourados expansivos de sonar
-                drawMiniAdapa(gc, heroX - 40, heroY, true, false, timeSeconds);
+                drawMiniAdapa(gc, heroX - 40, heroY, true, HeroDemoPose.IDLE, timeSeconds);
 
                 // Ondas de eco expansivas
                 double echoRadius = (progress * 130.0) % 110.0;
@@ -358,7 +360,7 @@ public class VirtualKeyboardOverlay {
             }
             case 2 -> {
                 // Passo 2: INTERAÇÃO — Adapa se aproxima do Baú / Guardião Enki e ressoa com luz dourada
-                drawMiniAdapa(gc, heroX - 50, heroY, true, false, timeSeconds);
+                drawMiniAdapa(gc, heroX - 50, heroY, true, HeroDemoPose.IDLE, timeSeconds);
 
                 // Baú ou Guardião Enki
                 double chestX = heroX + 45;
@@ -376,7 +378,8 @@ public class VirtualKeyboardOverlay {
             case 3 -> {
                 // Passo 3: COMBATE — Disparo de Bolhas de Purificação
                 boolean attacking = (progress % 0.35) < 0.18;
-                drawMiniAdapa(gc, heroX - 55, heroY, true, attacking, timeSeconds);
+                drawMiniAdapa(gc, heroX - 55, heroY, true,
+                    attacking ? HeroDemoPose.ATTACK : HeroDemoPose.IDLE, timeSeconds);
 
                 // Bolhas voando
                 for (int b = 0; b < 3; b++) {
@@ -393,7 +396,7 @@ public class VirtualKeyboardOverlay {
             case 4 -> {
                 // Passo 4: TÁTICA MÚLTIPLA [M] — Alterna entre disparo único e leque triplo
                 boolean isTriple = (progress >= 0.5);
-                drawMiniAdapa(gc, heroX - 55, heroY, true, true, timeSeconds);
+                drawMiniAdapa(gc, heroX - 55, heroY, true, HeroDemoPose.ATTACK, timeSeconds);
 
                 if (isTriple) {
                     // 3 bolhas em leque
@@ -425,18 +428,24 @@ public class VirtualKeyboardOverlay {
     /**
      * Renderiza o herói Adapa em miniatura com sprite real e animação fluida.
      */
-    private void drawMiniAdapa(GraphicsContext gc, double cx, double cy, boolean right, boolean attack, double t) {
+    private void drawMiniAdapa(GraphicsContext gc, double cx, double cy, boolean right,
+                               HeroDemoPose pose, double t) {
         // Halo bioluminescente sagrado dos Apkallu
         gc.setFill(Palette.rgb(0, 210, 255, 0.22));
         gc.fillOval(cx - 24, cy - 24, 48, 48);
 
+        boolean attack = pose == HeroDemoPose.ATTACK;
         Image fallback = SpriteManager.getInstance().getImage("sprites/adapa/01_adapa_heroi.png");
-        String seqDir = attack ? "sprites/adapa/01_adapa_nadando_disparo_bolhas" : "sprites/adapa/01_adapa_heroi";
+        String seqDir = switch (pose) {
+            case IDLE -> "sprites/adapa/01_adapa_tutorial_idle";
+            case SWIM -> "sprites/adapa/01_adapa_tutorial_swim";
+            case ATTACK -> "sprites/adapa/01_adapa_tutorial_attack";
+        };
         SpriteManager.FrameSeq seq = SpriteManager.getInstance().loadSequence(seqDir, 8.0, fallback);
         Image sprite = seq.get(t);
         if (sprite == null) sprite = fallback;
 
-        double bob = Math.sin(t * 3.5) * 2.0;
+        double bob = Math.sin(t * 1.8) * 0.8;
 
         if (sprite != null) {
             double drawW = 54.0;
