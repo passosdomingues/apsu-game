@@ -4,7 +4,6 @@
 # ============================================================
 
 APP_NAME     := apsu-game
-VERSION      := 20261118-205700
 MAIN_CLASS   := br.apsu.Launcher
 SRC_DIR      := src/main/java
 RES_DIR      := src/main/resources
@@ -58,6 +57,8 @@ else
     RM_FILE         := rm -f
     MKDIR           := mkdir -p
 endif
+
+VERSION      := $(shell $(PYTHON_CMD) -c "import xml.etree.ElementTree as ET; root=ET.parse('pom.xml').getroot(); ns={'m':'http://maven.apache.org/POM/4.0.0'}; print(root.findtext('m:version', namespaces=ns))")
 
 APSU_PROFILE ?= auto
 APSU_GPU ?= auto
@@ -123,7 +124,7 @@ CLR_RESET  := \033[0m
 .PHONY: all setup setup-assets audio-assets convert-phase-music clean-blender-backups test coverage build run perf-summary system-info stop generate-characters generate-geyser-model generate-lava-pool-model generate-abyssal-enemies export-runtime-models export-model render-model-sprites refresh-model refresh-adapa-models refresh-adapa-sprites render-sprites render-3d-previews render-backgrounds assets assets-procedural assets-regenerate package docker-build docker-run clean help
 
 # Target padrão
-all: setup run
+all: run
 
 ## Verifica e instala dependências de forma 100% idempotente
 setup:
@@ -158,11 +159,11 @@ coverage: setup
 ## Compila o código Java 21
 build: setup
 	@echo "$(CLR_CYAN)[BUILD] Compiling Java 21 source code...$(CLR_RESET)"
-	@$(MVN_CMD) compile
+	@$(MVN_CMD) clean compile
 	@echo "$(CLR_GREEN)[OK] Java compilation complete.$(CLR_RESET)"
 
 ## Executa o jogo principal (JavaFX 21)
-run: setup
+run: build
 	@echo "$(CLR_HEADER)+-----------------------------------------------------------------------+$(CLR_RESET)"
 	@echo "$(CLR_HEADER)| [RUN  ] LAUNCHING AS AGUAS DE APSU ON $(SO_NAME)                         |$(CLR_RESET)"
 	@echo "$(CLR_HEADER)+-----------------------------------------------------------------------+$(CLR_RESET)"
