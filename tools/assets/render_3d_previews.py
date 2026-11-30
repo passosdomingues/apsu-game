@@ -88,15 +88,16 @@ for blend_path in blend_files:
         if (basename == "01_adapa_heroi" or basename.startswith("01_adapa_ataque_")) and scene.camera:
             scene.camera.location *= 1.45
 
-        # Renderiza 8 quadros de ciclo de animação (auditoria 2026-08-15:
-        # subiu de 6 para 8 para acompanhar swim_cycle_keyframes() da
-        # _apsu_shared_lib.py, que agora baka poses REAIS nesses frames
-        # — antes eram 6 renders idênticos porque nenhum script inseria
-        # keyframes; scene.frame_set(N) não fazia nada sem keyframes).
+        # Amostra os 8 quadros ao longo da duração da cena. Para ciclos longos,
+        # isso mostra a batida inteira em vez de apenas o começo da animação.
+        first_frame = scene.frame_start
+        frame_span = scene.frame_end - first_frame
+        preview_frames = (range(1, 9) if frame_span < 8 else
+                          [round(first_frame + frame_span * index / 8) for index in range(8)])
         static_file = os.path.join(output_res_dir, category, f"{basename}.png")
-        for frame in range(1, 9):
+        for preview_index, frame in enumerate(preview_frames, start=1):
             scene.frame_set(frame)
-            out_file = os.path.join(out_folder, f"frame_{frame:03d}.png")
+            out_file = os.path.join(out_folder, f"frame_{preview_index:03d}.png")
             scene.render.filepath = out_file
             bpy.ops.render.render(write_still=True)
             if frame == 1:
