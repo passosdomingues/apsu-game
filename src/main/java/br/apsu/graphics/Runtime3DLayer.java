@@ -54,7 +54,7 @@ public final class Runtime3DLayer {
     private final Map<String, ObjModelLoader.Model> modelTemplates = new HashMap<>();
     private final Map<String, CompletableFuture<ObjModelLoader.Model>> pendingModels = new HashMap<>();
     private final Map<String, String> modelNames = new HashMap<>();
-    private final ExecutorService modelLoader = Executors.newSingleThreadExecutor(runnable -> {
+    private final ExecutorService modelLoader = Executors.newFixedThreadPool(4, runnable -> {
         Thread thread = new Thread(runnable, "apsu-3d-model-loader");
         thread.setDaemon(true);
         return thread;
@@ -65,6 +65,7 @@ public final class Runtime3DLayer {
     private double shakeX, shakeY;
     private boolean p2ModelsRequested = false;
     private boolean secondaryElementsDisabled = false;
+    private GameContext.State lastState = GameContext.State.MENU;
     private static final String[] ENKI_MODELS = {
         "03_enki_npc", "03_enki_var_celestial", "03_enki_var_eremita"
     };
@@ -81,6 +82,7 @@ public final class Runtime3DLayer {
         HeroRigMotion heroRigMotion;
         RayWingMotion rayWingMotion;
         EnemyMeshMotion enemyMeshMotion;
+        int entityIdentity;
         boolean enemyFacingInitialized;
         boolean enemyIsRightOfHero;
         boolean enemyHasDetectedHero;
@@ -367,9 +369,14 @@ public final class Runtime3DLayer {
         camera.setTranslateY(VIEW_H / 2);
         camera.setTranslateZ(-1433);
         view.setCamera(camera);
-        // Fase 1 enemies can fire lava on hard difficulty; have the shared model ready
-        // before the first projectile instead of showing a temporary primitive.
+        // Pré-carrega os modelos essenciais de menu, projéteis, portais e Fase 1 em paralelo
+        // para que herói, inimigos e portais nunca desapareçam ao entrar na tela.
+        requestModel(HERO_MODEL);
         requestModel(ProjectileVisualAssets.LAVA_MODEL);
+        requestModel("scenery/bolha_3d");
+        requestModel("scenery/15_portal_atlantica_3d");
+        requestModel("scenery/15_portal_ativado_3d");
+        preloadPhaseModels(1);
     }
 
     public Node view() { return view; }
@@ -393,12 +400,14 @@ public final class Runtime3DLayer {
         if (!view.isVisible()) view.setVisible(true);
         for (Actor cached : visibleActors) cached.usedThisFrame = false;
         nextVisibleActors.clear();
+        GameContext.State state = context.getState();
         int newPhase = context.getCurrentPhase();
-        if (newPhase != activePhase) {
+        boolean startedFromMenu = (lastState == GameContext.State.MENU && state != GameContext.State.MENU);
+        lastState = state;
+        if (newPhase != activePhase || startedFromMenu) {
             onPhaseTransition(newPhase);
             activePhase = newPhase;
         }
-        GameContext.State state = context.getState();
         if (state == GameContext.State.MENU) {
             if (!actors.isVisible()) actors.setVisible(true);
             if (!modelTemplates.containsKey(HERO_MODEL) && !pendingModels.containsKey(HERO_MODEL)) {
@@ -450,6 +459,12 @@ public final class Runtime3DLayer {
                 Actor enemyActor = actor(id < ENEMY_IDS.length ? ENEMY_IDS[id] : "enemy-" + id,
                     enemyModel, renderWidth, renderHeight);
                 if (enemyActor != null) {
+                    int identity = System.identityHashCode(enemy);
+                    if (enemyActor.entityIdentity != identity) {
+                        enemyActor.entityIdentity = identity;
+                        enemyActor.enemyFacingInitialized = false;
+                        enemyActor.enemyHasDetectedHero = false;
+                    }
                     double heroWorldX = context.getHero().getInterpolatedX(alpha) + HeroEntity.HW / 2.0;
                     double enemyWorldX = enemy.getWorldX() + type.getWidth() / 2.0;
                     if (!enemyActor.enemyFacingInitialized) {
@@ -673,6 +688,7 @@ public final class Runtime3DLayer {
             }
         }
 
+        updateEssentialWorldLandmarks(context, timeSeconds, alpha);
         if (!secondaryElementsDisabled) {
             updateScenery(context, timeSeconds);
         }
@@ -731,6 +747,13 @@ public final class Runtime3DLayer {
                     element.getWorldX() / 4000.0, timeSeconds, 0);
             }
         }
+    }
+
+    /**
+     * Portais de saída e marcos interativos (naufrágio e baú da Fase 2) permanecem sempre ativos
+     * mesmo em modo híbrido para nunca desaparecerem durante a jogabilidade.
+     */
+    private void updateEssentialWorldLandmarks(GameContext context, double timeSeconds, double alpha) {
         if (context.getCurrentPhase() == 2) {
             // The mesh's original built-in chest sits about 3% right and 5%
             // below its hull center. Keep the interactive reward at that exact
@@ -823,18 +846,23 @@ public final class Runtime3DLayer {
                 return current;
             }
         }
-        if (current != null) {
-            current.node.setVisible(false);
-            (current.modelName.startsWith("scenery/") ? scenery : actors).getChildren().remove(current.node);
-        }
         try {
             ObjModelLoader.Model template = modelTemplates.get(modelName);
             if (template == null) {
                 CompletableFuture<ObjModelLoader.Model> pending = requestModel(modelName);
-                if (!pending.isDone()) return null;
+                if (!pending.isDone()) {
+                    // Mantém o portal anterior visível enquanto o portal ativado termina de carregar.
+                    if (current != null && "phase-descent".equals(id)) return current;
+                    return null;
+                }
                 pendingModels.remove(modelName);
                 template = pending.join();
                 modelTemplates.put(modelName, template);
+            }
+            if (current != null) {
+                current.node.setVisible(false);
+                (current.modelName.startsWith("scenery/") ? scenery : actors).getChildren().remove(current.node);
+                actorsById.remove(id);
             }
             boolean animateHeroMeshes = "hero-swim".equals(id) && HERO_MODEL.equals(modelName);
             boolean animateRayWings = "11_arraiao_abissal".equals(modelName);
@@ -899,6 +927,84 @@ public final class Runtime3DLayer {
         }
         visibleActors.removeIf(a -> !actorsById.containsValue(a));
         nextVisibleActors.clear();
+        preloadPhaseModels(newPhase);
+    }
+
+    /** Pré-carrega em segundo plano os modelos da fase ativa para evitar sumiços no viewport. */
+    private void preloadPhaseModels(int phase) {
+        switch (phase) {
+            case 1 -> {
+                requestModel("characters/03_enki_npc");
+                requestModel("characters/peixe_sombrio_meshy");
+                requestModel("characters/enguia_abissal_meshy");
+                requestModel("characters/04_inimigo_medusa_eletrica");
+                requestModel("characters/04_inimigo_caranguejo_blindado");
+                requestModel("scenery/tabuleta_sagrada_3d");
+                requestModel("scenery/14_geiser_hidrotermal_3d");
+                requestModel("scenery/15_coral_colisao_3d");
+                requestModel("scenery/15_portal_atlantica_3d");
+                requestModel("scenery/15_portal_ativado_3d");
+            }
+            case 2 -> {
+                requestModel("characters/03_enki_var_celestial");
+                requestModel("characters/04_inimigo_caranguejo_blindado");
+                requestModel("characters/04_inimigo_medusa_eletrica");
+                requestModel("characters/enguia_abissal_meshy");
+                requestModel("scenery/07_navio_naufragado_elemento-cenario");
+                requestModel("scenery/06_bau_tesouro_elemento-cenario");
+                requestModel("scenery/tabuleta_sagrada_3d");
+                requestModel("scenery/tabuleta_sagrada_2_3d");
+                requestModel("scenery/14_geiser_hidrotermal_3d");
+                requestModel("scenery/15_coral_colisao_3d");
+                requestModel("scenery/15_portal_atlantica_3d");
+                requestModel("scenery/15_portal_ativado_3d");
+            }
+            case 3 -> {
+                requestModel("characters/03_enki_var_eremita");
+                requestModel("characters/peixe_sombrio_meshy");
+                requestModel("characters/enguia_abissal_meshy");
+                requestModel("characters/04_inimigo_medusa_eletrica");
+                requestModel("characters/04_inimigo_caranguejo_blindado");
+                requestModel("scenery/tabuleta_sagrada_3d");
+                requestModel("scenery/16_corrente_abissal_3d");
+                requestModel("scenery/13_obstaculo_abissal");
+                requestModel("scenery/14_geiser_hidrotermal_3d");
+                requestModel("scenery/15_coral_colisao_3d");
+                requestModel("scenery/15_portal_atlantica_3d");
+                requestModel("scenery/15_portal_ativado_3d");
+            }
+            case 4 -> {
+                requestModel("characters/03_enki_var_celestial");
+                requestModel("characters/11_arraiao_abissal");
+                requestModel("characters/peixe_sombrio_meshy");
+                requestModel("characters/04_inimigo_medusa_eletrica");
+                requestModel("characters/12_leviata_menor");
+                requestModel("characters/19_polvo_abissal_inimigo");
+                requestModel("scenery/tabuleta_sagrada_2_3d");
+                requestModel("scenery/17_piscina_lava_3d");
+                requestModel("scenery/12_obstaculo_vulcanico");
+                requestModel("scenery/13_obstaculo_abissal");
+                requestModel("scenery/16_corrente_abissal_3d");
+                requestModel("scenery/14_geiser_hidrotermal_3d");
+                requestModel("scenery/15_coral_colisao_3d");
+                requestModel("scenery/15_portal_atlantica_3d");
+                requestModel("scenery/15_portal_ativado_3d");
+            }
+            case 5 -> {
+                requestModel("characters/02_kullullu_boss");
+                requestModel(ProjectileVisualAssets.LAVA_MODEL);
+                requestModel("scenery/bolha_3d");
+                requestModel("scenery/tabuleta_sagrada_3d");
+            }
+        }
+    }
+
+    /** Verifica se todas as cargas pendentes já concluíram (usado em inspeções determinísticas). */
+    public boolean hasPendingModelLoads() {
+        for (CompletableFuture<ObjModelLoader.Model> future : pendingModels.values()) {
+            if (!future.isDone()) return true;
+        }
+        return false;
     }
 
     private int contextPhase() {

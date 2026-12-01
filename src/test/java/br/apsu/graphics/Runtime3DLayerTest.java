@@ -1,5 +1,8 @@
 package br.apsu.graphics;
 
+import br.apsu.core.GameContext;
+import br.apsu.model.enemy.EnemyEntity;
+import br.apsu.model.enemy.EnemyType;
 import br.apsu.model.environment.SceneryElement;
 import javafx.scene.Group;
 import javafx.scene.paint.Color;
@@ -149,5 +152,88 @@ class Runtime3DLayerTest {
         }
         // Inimigo transitório purgado
         assertNull(layer.getActor("enemy-0"), "Inimigo transiente deve ser purgado na troca de fase");
+    }
+
+    @Test
+    @DisplayName("Sprites 2D de fallback dos portais existem no classpath")
+    void portalSpritesExistOnClasspath() {
+        assertNotNull(Runtime3DLayerTest.class.getResource("/sprites/scenery/15_portal_atlantica_3d.png"),
+            "Sprite de fallback do portal selado deve existir");
+        assertNotNull(Runtime3DLayerTest.class.getResource("/sprites/scenery/15_portal_ativado_3d.png"),
+            "Sprite de fallback do portal ativado deve existir");
+    }
+
+    @Test
+    @DisplayName("Portal de descida permanece visivel quando elementos secundarios sao desabilitados no modo HYBRID")
+    void portalStaysVisibleWhenSecondaryElementsDisabled() throws InterruptedException {
+        GameContext context = new GameContext();
+        context.startP1();
+        while (context.isOverlayActive()) context.advanceOverlay();
+        context.getHero().setX(3800);
+        long now = 1_000_000_000L;
+        for (int i = 0; i < 60; i++) {
+            now += 16_666_667L;
+            context.update(now);
+        }
+
+        Runtime3DLayer layer = new Runtime3DLayer();
+        layer.setSecondaryElementsDisabled(true);
+        double t = 1.0;
+        for (int i = 0; i < 200; i++) {
+            t += 0.016;
+            layer.update(context, t, 0, 0);
+            if (!layer.hasPendingModelLoads() && layer.getActor("phase-descent") != null) {
+                break;
+            }
+            Thread.sleep(15);
+        }
+
+        Runtime3DLayer.Actor portal = layer.getActor("phase-descent");
+        assertNotNull(portal, "Portal nao pode sumir quando secondaryElementsDisabled=true");
+        assertTrue(portal.node.isVisible(), "Portal deve permanecer visivel no modo HYBRID");
+    }
+
+    @Test
+    @DisplayName("Direcao e estado de deteccao do inimigo resetam quando a identidade da entidade muda no mesmo slot")
+    void enemyFacingResetsWhenEntityIdentityChangesInSlot() throws InterruptedException {
+        GameContext context = new GameContext();
+        context.startP1();
+        while (context.isOverlayActive()) context.advanceOverlay();
+        context.getHero().setX(600);
+        long now = 1_000_000_000L;
+        for (int i = 0; i < 60; i++) {
+            now += 16_666_667L;
+            context.update(now);
+        }
+        double heroX = context.getHero().getX();
+        context.getEnemies().clear();
+        context.getEnemies().add(new EnemyEntity(EnemyType.PEIXE, heroX + 350, 320, 1.5, 20));
+        now += 16_666_667L;
+        context.update(now);
+
+        Runtime3DLayer layer = new Runtime3DLayer();
+        double t = 1.0;
+        for (int i = 0; i < 200; i++) {
+            t += 0.016;
+            layer.update(context, t, 0, 0);
+            if (!layer.hasPendingModelLoads() && layer.getActor("enemy-0") != null) {
+                break;
+            }
+            Thread.sleep(15);
+        }
+
+        Runtime3DLayer.Actor enemyActor = layer.getActor("enemy-0");
+        assertNotNull(enemyActor, "Ator enemy-0 deve ser carregado");
+        int firstIdentity = enemyActor.entityIdentity;
+        assertTrue(enemyActor.enemyIsRightOfHero, "Primeiro peixe a direita do heroi");
+        enemyActor.enemyHasDetectedHero = true;
+
+        // Substitui o slot 0 por uma nova instancia no lado oposto sem mudar fase
+        context.getEnemies().set(0, new EnemyEntity(EnemyType.PEIXE, heroX - 280, 320, 1.5, 20));
+        layer.update(context, t + 0.016, 0, 0);
+
+        assertNotEquals(firstIdentity, enemyActor.entityIdentity, "Identidade no slot deve atualizar");
+        assertFalse(enemyActor.enemyHasDetectedHero, "Flag de deteccao deve resetar para nova entidade");
+        assertFalse(enemyActor.enemyIsRightOfHero, "Nova entidade a esquerda do heroi deve reorientar imediatamente");
     }
 }

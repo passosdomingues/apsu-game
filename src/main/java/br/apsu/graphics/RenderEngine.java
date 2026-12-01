@@ -94,6 +94,7 @@ public class RenderEngine implements GameRenderer {
     private GraphicsContext currentUiGc;
 
     public javafx.scene.Node get3DView() { return runtime3DLayer.view(); }
+    public boolean hasPending3DLoads() { return runtime3DLayer.hasPendingModelLoads(); }
     public void setViewportScale(double scale) { runtime3DLayer.setViewportScale(scale); }
     public AdaptiveRenderController getAdaptiveRenderController() { return adaptiveController; }
     public BossTelegraphRenderer getBossTelegraphRenderer() { return bossTelegraphRenderer; }
@@ -411,6 +412,16 @@ public class RenderEngine implements GameRenderer {
 
         // Galeão e Baú
         double csx = ctx.getCamera().toScreenX(ctx.getChestWX());
+        if (!adaptiveController.isHeroIn3D() && csx > -420 && csx < width + 420) {
+            Image wreck = spriteManager.getImage("sprites/scenery/07_navio_naufragado_elemento-cenario.png");
+            if (wreck != null) {
+                gc.drawImage(wreck, csx - 240, ctx.getChestWY() - 210, 480, 280);
+            }
+            Image chest = spriteManager.getImage("sprites/scenery/06_bau_tesouro_elemento-cenario.png");
+            if (chest != null) {
+                gc.drawImage(chest, csx - 42, ctx.getChestWY() - 33, 84, 66);
+            }
+        }
         if (csx > -300 && csx < width + 300) {
             boolean open = ctx.isChestOpen();
 
@@ -747,10 +758,19 @@ public class RenderEngine implements GameRenderer {
         }
     }
 
-    /** O texto instrui a descida; a ruína que marca a rota é uma malha 3D. */
+    /** O texto instrui a descida; a ruína que marca a rota é uma malha 3D ou sprite 2D em modo fallback. */
     private void drawPhaseExit(GraphicsContext gc, double worldX, boolean unlocked) {
         // APSU-P17: culling — ignora portal de descida fora da tela
-        if (worldX + 85 < 0 || worldX - 85 > 1366) return;
+        if (worldX + 110 < 0 || worldX - 110 > 1366) return;
+        if (!adaptiveController.isHeroIn3D()) {
+            String spritePath = unlocked
+                ? "sprites/scenery/15_portal_ativado_3d.png"
+                : "sprites/scenery/15_portal_atlantica_3d.png";
+            Image portalImg = spriteManager.getImage(spritePath);
+            if (portalImg != null) {
+                gc.drawImage(portalImg, worldX - 110, 768.0 / 2.0 - 110, 220, 220);
+            }
+        }
         Color signal = unlocked ? Palette.EXIT_UNLOCKED : Palette.EXIT_LOCKED;
         gc.setFont(UiFonts.TEXT_BOLD_11);
         gc.setTextAlign(TextAlignment.CENTER);

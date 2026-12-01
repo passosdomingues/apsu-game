@@ -16,7 +16,7 @@ final class JavaFxAudioOutput implements AudioOutput {
     private final Map<String, Long> lastEffectAt = new java.util.HashMap<>();
     private MediaPlayer currentMusic;
 
-    private static final double MUSIC_VOLUME = 0.55;
+    private static final double MUSIC_VOLUME = 0.78;
 
     JavaFxAudioOutput(boolean enabled) {
         this.enabled = enabled;
@@ -60,7 +60,10 @@ final class JavaFxAudioOutput implements AudioOutput {
             // arriving in one update); keep attack cadence and menu taps intact.
             if (clip.isPlaying() || now - last < 70_000_000L) return;
             lastEffectAt.put(asset, now);
-            clip.play(gain(cue) * depthGain(depth));
+            double effectiveGain = (cue == AudioCue.VICTORY || cue == AudioCue.GAME_OVER)
+                ? gain(cue)
+                : gain(cue) * depthGain(depth);
+            clip.play(effectiveGain);
         }
         catch (RuntimeException ignored) { }
     }
@@ -144,6 +147,7 @@ final class JavaFxAudioOutput implements AudioOutput {
             case ENEMY_DEFEATED -> "collect";
             case BOSS_DAMAGED, BOSS_PHASE -> "boss-hit";
             case HERO_DAMAGED -> "hurt";
+            case GAME_OVER -> "game-over";
             case VICTORY -> "victory";
             case ECHO_PING -> "echo-ping";
         };
@@ -151,18 +155,19 @@ final class JavaFxAudioOutput implements AudioOutput {
 
     static double gain(AudioCue cue) {
         return switch (cue) {
-            case MENU_NAVIGATE -> 0.12;
-            case MENU_CONFIRM -> 0.20;
-            case DIALOGUE_ADVANCE -> 0.16;
-            case PICKUP -> 0.28;
-            case ATTACK -> 0.22;
-            case ENEMY_DAMAGED -> 0.24;
-            case ENEMY_DEFEATED -> 0.16;
-            case BOSS_DAMAGED -> 0.30;
-            case BOSS_PHASE -> 0.24;
-            case HERO_DAMAGED -> 0.38;
-            case VICTORY -> 0.30;
-            case ECHO_PING -> 0.26;
+            case MENU_NAVIGATE -> 0.16;
+            case MENU_CONFIRM -> 0.25;
+            case DIALOGUE_ADVANCE -> 0.20;
+            case PICKUP -> 0.34;
+            case ATTACK -> 0.26;
+            case ENEMY_DAMAGED -> 0.30;
+            case ENEMY_DEFEATED -> 0.22;
+            case BOSS_DAMAGED -> 0.36;
+            case BOSS_PHASE -> 0.30;
+            case HERO_DAMAGED -> 0.44;
+            case GAME_OVER -> 0.85;
+            case VICTORY -> 0.85;
+            case ECHO_PING -> 0.32;
         };
     }
 

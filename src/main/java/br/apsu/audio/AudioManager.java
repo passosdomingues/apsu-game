@@ -14,6 +14,7 @@ public final class AudioManager implements AudioPort {
     private OceanDepthProfile depth = OceanDepthProfile.COASTAL;
     private boolean bossMode;
     private boolean musicPlaying;
+    private boolean musicPausedByEndCue;
 
     AudioManager(AudioOutput output, boolean enabled) {
         this.output = output;
@@ -24,30 +25,42 @@ public final class AudioManager implements AudioPort {
 
     @Override public synchronized void playSound(AudioCue cue) {
         if (!enabled || cue == null) return;
+        if (cue == AudioCue.VICTORY || cue == AudioCue.GAME_OVER) {
+            if (musicPlaying) {
+                output.stopMusic();
+                musicPausedByEndCue = true;
+            }
+        }
         output.playEffect(cue, depth);
     }
 
     @Override public synchronized void setDepth(OceanDepthProfile next) {
-        if (!enabled || next == null || next == depth) return;
+        if (!enabled || next == null) return;
+        if (next == depth && !musicPausedByEndCue) return;
         depth = next;
-        if (musicPlaying) output.changeMusic(depth, bossMode, true);
+        if (musicPlaying) {
+            musicPausedByEndCue = false;
+            output.changeMusic(depth, bossMode, true);
+        }
     }
 
     @Override public synchronized void setBossMode(boolean active) {
-        if (!enabled || bossMode == active) return;
+        if (!enabled || (bossMode == active && !musicPausedByEndCue)) return;
         bossMode = active;
-        if (musicPlaying) output.changeMusic(depth, bossMode, true);
+        if (musicPlaying && !musicPausedByEndCue) output.changeMusic(depth, bossMode, true);
     }
 
     public synchronized void playMusic() {
         if (!enabled) return;
         musicPlaying = true;
+        musicPausedByEndCue = false;
         output.playMusic(depth, bossMode);
     }
 
     public synchronized void stopMusic() {
         if (!enabled || !musicPlaying) return;
         musicPlaying = false;
+        musicPausedByEndCue = false;
         output.stopMusic();
     }
 }
