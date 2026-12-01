@@ -131,11 +131,13 @@ public class PhaseInspectionCaptureTest {
                 // 1. Menu Principal
                 context.update(1_000_000_000L);
                 renderer.render(gc, uiGc, context, W, H);
+                await3DLoads(context, renderer, gc, uiGc);
                 saveNode(root, canvas, "01_menu_principal.png");
 
                 // 2. Fase 1: Início
                 context.startP1();
                 advance(context, renderer, gc, uiGc, 60);
+                await3DLoads(context, renderer, gc, uiGc);
                 saveNode(root, canvas, "02_fase_1_inicio.png");
                 if (Boolean.getBoolean("apsu.captureSequence")) {
                     Path phase1Dir = OUT_DIR.resolve("fase1-aguas-claras-frame-a-frame");
@@ -190,13 +192,13 @@ public class PhaseInspectionCaptureTest {
                 }
                 advance(context, renderer, gc, uiGc, 30);
                 saveNode(root, canvas, "04_fase_1_enki_dialogo.png");
-                context.advanceOverlay();
-                context.advanceOverlay();
-                context.advanceOverlay();
+                for (int i = 0; i < 64 && context.isOverlayActive(); i++) context.advanceOverlay();
+                dismissPresentation(context);
 
                 // 5. Fase 1: Próximo ao Portal
                 context.getHero().setX(3800);
                 advance(context, renderer, gc, uiGc, 30);
+                await3DLoads(context, renderer, gc, uiGc);
                 saveNode(root, canvas, "05_fase_1_portal_selado.png");
 
                 // 6. Fase 2: Cavernas de Coral e Naufrágio
@@ -207,7 +209,24 @@ public class PhaseInspectionCaptureTest {
                 context.startP2();
                 for (int i = 0; i < 64 && context.isOverlayActive(); i++) context.advanceOverlay();
                 advance(context, renderer, gc, uiGc, 60);
+                await3DLoads(context, renderer, gc, uiGc);
                 saveNode(root, canvas, "06_fase_2_caverna_coral.png");
+
+                // 6a. Fase 2: Naufrágio e Baú
+                context.getHero().setX(context.getChestWX() - 120);
+                for (int i = 0; i < 64 && context.isOverlayActive(); i++) context.advanceOverlay();
+                dismissPresentation(context);
+                advance(context, renderer, gc, uiGc, 30);
+                await3DLoads(context, renderer, gc, uiGc);
+                saveNode(root, canvas, "06a_fase_2_naufragio_bau.png");
+
+                // 6b. Fase 2: Portal
+                context.getHero().setX(3800);
+                for (int i = 0; i < 64 && context.isOverlayActive(); i++) context.advanceOverlay();
+                dismissPresentation(context);
+                advance(context, renderer, gc, uiGc, 30);
+                await3DLoads(context, renderer, gc, uiGc);
+                saveNode(root, canvas, "06b_fase_2_portal.png");
 
                 if (Boolean.getBoolean("apsu.captureSequence")) {
                     // Sequência contínua da fase 2 após abrir o baú: captura cada
@@ -298,7 +317,10 @@ public class PhaseInspectionCaptureTest {
                 // 8. Fase 3: Correntes Abissais
                 context.startP3();
                 context.showAlert("");
+                for (int i = 0; i < 64 && context.isOverlayActive(); i++) context.advanceOverlay();
+                dismissPresentation(context);
                 advance(context, renderer, gc, uiGc, 60);
+                await3DLoads(context, renderer, gc, uiGc);
                 saveNode(root, canvas, "08_fase_3_correntes_abissais.png");
                 if (Boolean.getBoolean("apsu.captureSequence")) {
                     Path phase3Dir = OUT_DIR.resolve("fase3-correntes-frame-a-frame");
@@ -311,7 +333,10 @@ public class PhaseInspectionCaptureTest {
                 // 9. Fase 4: Abismo Vulcânico (Início e Fundo)
                 context.startP4();
                 context.showAlert("");
+                for (int i = 0; i < 64 && context.isOverlayActive(); i++) context.advanceOverlay();
+                dismissPresentation(context);
                 advance(context, renderer, gc, uiGc, 60);
+                await3DLoads(context, renderer, gc, uiGc);
                 saveNode(root, canvas, "09_fase_4_abismo_vulcanico.png");
                 if (Boolean.getBoolean("apsu.captureSequence")) {
                     Path phase4Dir = OUT_DIR.resolve("fase4-abismo-vulcanico-frame-a-frame");
@@ -325,6 +350,7 @@ public class PhaseInspectionCaptureTest {
                 context.getHero().setX(1800);
                 context.getProjectiles().add(new Projectile(Projectile.Type.ENEMY_MALIGN, 1950, 400, -200, 0, 1.0, false));
                 advance(context, renderer, gc, uiGc, 20);
+                await3DLoads(context, renderer, gc, uiGc);
                 saveNode(root, canvas, "10_fase_4_projeteis_lava_3d.png");
 
                 // 11. Fase 5: Templo de Apsu e Boss Kullullû com Telegraph e Bolas de Lava 3D
@@ -374,6 +400,7 @@ public class PhaseInspectionCaptureTest {
                 if (context.getBoss() != null) context.getBoss().takeDamage(3);
                 context.getProjectiles().add(new Projectile(Projectile.Type.BOSS_BULLET, 1100, 380, -4.5, 0, 1.5, true));
                 advance(context, renderer, gc, uiGc, 40);
+                await3DLoads(context, renderer, gc, uiGc);
                 saveNode(root, canvas, "11_fase_5_boss_kullullu.png");
 
                 if (Boolean.getBoolean("apsu.captureEnemySequence")) {
@@ -411,6 +438,19 @@ public class PhaseInspectionCaptureTest {
             context.update(now);
             renderer.render(gc, uiGc, context, W, H);
         }
+    }
+
+    private void await3DLoads(GameContext context, RenderEngine renderer, GraphicsContext gc, GraphicsContext uiGc) {
+        for (int i = 0; i < 200 && renderer.hasPending3DLoads(); i++) {
+            try {
+                Thread.sleep(15);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+            advance(context, renderer, gc, uiGc, 1);
+        }
+        advance(context, renderer, gc, uiGc, 2);
     }
 
     private static void dismissPresentation(GameContext context) {

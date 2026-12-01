@@ -120,6 +120,7 @@ public class GameContext {
     private final AdaptiveDifficulty adaptiveDifficulty = new AdaptiveDifficulty();
     private boolean p1GuardianCutsceneTriggered = false;
     private boolean p2ChestCutsceneTriggered = false;
+    private boolean gameOverSoundPlayed = false;
 
     // Mecânicas ambientais ativas
     private boolean inCurrent = false;
@@ -369,6 +370,7 @@ public class GameContext {
         inPressureZone = false;
         p1GuardianCutsceneTriggered = false;
         p2ChestCutsceneTriggered = false;
+        gameOverSoundPlayed = false;
         guardianIntroductionController.reset();
         phaseExitIntroductionController.reset();
         tutorialController.reset();
@@ -426,6 +428,7 @@ public class GameContext {
         }
         state = State.MENU;
         menuSel = canContinue() ? 0 : 1;
+        eventBus.publish(new GameEvent(GameEvent.Type.OCEAN_DEPTH_CHANGED, OceanDepthProfile.COASTAL, 0, 0));
         playSound(AudioCue.MENU_CONFIRM);
     }
 
@@ -710,7 +713,7 @@ public class GameContext {
             hero.updateDeath(1.0 / 60.0);
             if (hero.getDeathProgress() >= 1.0) {
                 hero.resetDying();
-                state = State.OVER;
+                enterGameOver();
             }
             return;
         }
@@ -1406,7 +1409,7 @@ public class GameContext {
                     double contactDmg = Math.max(difficulty.getCollisionDamage() * 0.60, EnemyType.LEVIATHAN_CONTACT_DAMAGE);
                     hurtHero(contactDmg, direction * 5.5, -3.0, Color.web("#ff3b30"), 8);
                     if (hero.getHp() <= 0) {
-                        state = State.OVER;
+                        enterGameOver();
                     }
                     return;
                 }
@@ -1414,8 +1417,7 @@ public class GameContext {
                 double direction = hero.getX() + HeroEntity.HW / 2 < e.getWorldX() + e.getType().getWidth() / 2 ? -1 : 1;
                 hurtHero(difficulty.getCollisionDamage() * 0.60, direction * 4.0, -2.5, Color.RED, 6);
                 if (hero.getHp() <= 0) {
-                    if (state == State.P5) publishBossMusic(false);
-                    state = State.OVER;
+                    enterGameOver();
                 }
                 return;
             }
@@ -1594,6 +1596,7 @@ public class GameContext {
         eventBus.publish(new GameEvent(GameEvent.Type.HERO_DAMAGED, effectiveDamage, screenX, hero.getY()));
         if (hero.getHp() <= 0) {
             if (state == State.P5) publishBossMusic(false);
+            triggerGameOverSound();
             hero.startDying();
             showAlert("Adapa sucumbiu às profundezas...");
         }
@@ -1640,9 +1643,23 @@ public class GameContext {
     }
 
     private void publishAudioDepth() {
+        gameOverSoundPlayed = false;
         eventBus.publish(new GameEvent(GameEvent.Type.OCEAN_DEPTH_CHANGED,
             OceanDepthProfile.forPhase(currentPhase), 0, 0));
         publishBossMusic(currentPhase == 5);
+    }
+
+    private void triggerGameOverSound() {
+        if (!gameOverSoundPlayed) {
+            gameOverSoundPlayed = true;
+            playSound(AudioCue.GAME_OVER);
+        }
+    }
+
+    private void enterGameOver() {
+        if (state == State.P5) publishBossMusic(false);
+        state = State.OVER;
+        triggerGameOverSound();
     }
 
     private void publishBossMusic(boolean active) {

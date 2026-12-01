@@ -37,6 +37,7 @@ mpi/map_gen
 mpi/*.o
 # Claude e Agentes de Harness (omitidos do repositorio)
 .claude/
+.harness-state/
 
 # Zips de modelos recebidos externamente
 tools/personagens/blends/*.zip

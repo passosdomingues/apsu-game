@@ -1,16 +1,13 @@
-# As Águas de Apsu — v20261130-171720
+# As Águas de Apsu — v20261201-191700
 
 > Jogo de ação e aventura subaquática 2.5D retro arcade — Mitologia Suméria, Java 21 LTS + JavaFX.
 
 ## Destaques desta versão
 
-- `make` agora recompila o projeto antes de abrir o jogo e usa a versão do Maven nos pacotes.
-- A morte de Adapa tem movimento estável, sem tremor de cauda nem partículas piscando ao acaso.
-- Colidir com inimigos comuns causa dano ao herói, mas não derrota o inimigo sem um ataque.
-- Orientação e animações de nado, alerta, ataque, dano e morte aprimoradas nos inimigos.
-- No modo difícil, inimigos perseguem Adapa e telegrafam o disparo de bolhas de lava.
-- Hitboxes de contato revisadas para os sete tipos de inimigo e para o boss.
-- Modelo da medusa elétrica atualizado.
+- **Estabilidade visual de portais e inimigos:** Portais de descida, naufrágio e baú permanecem sempre visíveis nos modos `FULL_3D`, `HYBRID` e `FULL_2D`, com pré-carregamento paralelo e sprites 2D de fallback idênticos às malhas 3D (sem troca aleatória de versão em peixe, enguia, caranguejo e medusa elétrica).
+- **Novas músicas e áudio mais alto:** Trilha sonora revisada com ganho elevado nas Fases 1 a 5 (incluindo tema inédito da Fase 5 / Templo de Apsu) e novos temas para Vitória e Game Over.
+- **Combate e animações refinados:** Inimigos exigem múltiplos golpes mesmo no modo Fácil, Kullullû tem batalha estendida, animações de morte para herói e inimigos, e diálogo com `X` (skip) e `P` (pausa) mapeados no teclado translúcido.
+- **Instalador Windows em destaque:** Link direto para o `.exe` no topo da release, tabela multiplataforma (`.exe`, `.deb`, `.dmg`, `.jar`) e requisitos de hardware.
 
 ---
 
@@ -28,7 +25,7 @@
 
 ---
 
-## 📥 Downloads Multiplataforma (Versão Oficial v20261130-171720)
+## 📥 Downloads Multiplataforma (Versão Oficial v20261201-191700)
 
 | Plataforma | Pacote / Formato | Tamanho | Requer Java? | Link de Download Direto |
 |---|---|---|---|---|
